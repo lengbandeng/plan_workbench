@@ -1,0 +1,155 @@
+# HANDOFF · 个人计划安排工作台 · 2026-12-04
+
+> 给"下一个我"看的交接说明。目标、状态、约束、坑、下一步。
+> 决策的**理由全文**在 `DECISIONS.md`，这里只列标题，避免两份文件说法漂移。
+> 进度与未完成项在 `STATE.md`，本文不重复维护清单。
+
+---
+
+## 目标（一句话）
+
+做一个**单文件、离线、双击即用**的个人计划安排网页，替代纸质计划表，重点解决"到点被叫醒"和"计划被打乱时三秒把任务挪走"。
+
+定位是个人自用 + 课程作业/简历项目，不做商业发布。
+
+## 当前状态（能跑 / 半成品 / 卡住）
+
+**能跑。** v1.5.0 已发布，正式版可用，无已知会崩的问题，无进行中的改动。
+
+- 正式版 `index.html`：`BUILD='prod'`，`BUILD_VERSION='1.5.0'`
+- 测试版 `TEST\index.html`：`BUILD='test'`，`BUILD_VERSION='1.5.0-dev'`
+- 两者差异仅 2 行版本标记 → 工作区干净，没有未发布的改动
+
+## 已完成（列文件或提交，不写过程）
+
+| 产出 | 位置 |
+|---|---|
+| 产品本体（v1.3 提醒+重排 / v1.4.0 双轨 / v1.4.1 提醒条 / v1.5.0 首屏改版） | `index.html` |
+| 发布/回滚工具链 | `TEST\promote.cmd`+`.ps1`、`TEST\rollback.cmd`+`.ps1` |
+| 版本备份 20 份（12 份 html + 8 份日志） | `TEST\archive\` |
+| 累计更新日志（v1.3 → v1.5.0） | `更新日志.md` |
+| 测试环境说明 | `TEST\README.md` |
+| UI 可用性诊断作业（报告 + 3 张标注图） | `交付物\` |
+| 产品调研（问卷报告、结论评估等 8 份） | `project01\` |
+| 早期手动数据备份（3 份，10 月） | `backups\` |
+
+## 未完成（按优先级，标出依赖）
+
+1. **重复任务**（每天 / 每周 / 每周几 / 第 1–16 周）— 课程表的前置，无依赖
+2. **任务预计时长 + 今日容量提示** — 解决"计划排太满"，无依赖
+3. **课程表 / 考试倒计时** — 依赖 1
+4. ~~可复现的回归测试~~ — **2026-12-04 已建**：`TEST\e2e\`，9 组 44 项，27 秒（见 D-14）
+5. **移动端 / PWA / 云同步** — 用户明确说暂不做
+6. 已知但暂缓的细节债：卡片操作靠 hover、勾选框 21×21 小于 44×44、错误提示无字段级说明、实现路径最深 6 层、顶部统计与左侧统计重复
+
+## 关键决策与理由
+
+| 决策 | 一行理由 | 详情 |
+|---|---|---|
+| 单文件、零依赖、无框架 | 用户没有服务器也没有构建链，双击就能用 | D-01 |
+| 数据只存 localStorage，key 固定 `onionPlan.state.v2` | 不引后端；key 不变才能导入旧备份 | D-02 |
+| TEST 用独立 key `onionPlan.state.v2.test` | 同浏览器 `file://` 下 localStorage 共享，共 key 会互相污染 | D-03 |
+| 正式版只由 `promote.ps1` 写入，永不手改 | 防两处代码漂移 | D-04 |
+| 提醒以页内为主，`.ics` 降级成补充导出 | Win11 26200 已无系统日历，新版 Outlook 要账号 | D-05 |
+| 顺延基准：逾期从今天算、未来从原 DDL 算 | 避免"越逾期越往后顺"的滚雪球 | D-07 |
+| 批量操作只产生一步撤销 | `Ctrl+Z` 语义要符合直觉 | D-08 |
+| v1.5.0 只改严重度前三条 | 一次改太多无法归因 | D-09 |
+| 手机端暂不做 | 用户明确要求 | D-10 |
+| 删掉 `temp\` 全套测试脚本 | 用户判定为杂物，且路径已失效 | D-11 |
+
+## 硬约束（技术栈、目录结构、不能动的东西）
+
+**技术栈**：单 HTML 文件，原生 JS + 内联 CSS，无框架、无 npm、无构建步骤、无外部 CDN。新增任何一行代码都保持这个形态。
+
+**目录结构**（`E:\personal_workspace\`）：
+
+```
+index.html        ← 正式版，只有 promote 能写
+更新日志.md        ← 累计日志，含 <!-- NEW-RELEASES --> 锚点
+启动任务计划.bat    ← 双击打开正式版
+TEST\             ← 测试版 + 发布/回滚 + archive
+backups\          ← 早期数据备份
+交付物\ project01\ ← 作业与调研产出
+status\           ← 本目录，协作交接文件
+```
+
+**绝对不能做**：
+
+1. 手改 `index.html`（正式版）
+2. 让正式版和测试版共用 localStorage key
+3. 在 `TEST\index.html` 里出现第二处 `const BUILD = 'test';`（promote 会拒绝）
+4. 未经确认删文件、覆盖文件、批量改名或移动
+5. 动 `E:\project\` 下的其他项目（抖音、天文音效、新工科英语、`project02`、`work*`、`xgkd`，以及 `保研计划_软件工程_2026级.md`、`课程考核标准台账.md`）
+
+**目录可迁移**：所有脚本用 `$PSScriptRoot` / `%~dp0` 推导路径，没有硬编码绝对路径（2026-12-03 从 `E:\project` 迁到 `E:\personal_workspace` 已验证）。
+
+## 文件地图（哪个文件负责什么）
+
+| 文件 | 职责 | 能否手改 |
+|---|---|---|
+| `index.html` | 正式版全部代码（HTML/CSS/JS 内联，155,604 B / 3,143 行） | ❌ 只能 promote 写 |
+| 其中 L897-902 | `BUILD` / `BUILD_VERSION` / `STORE_KEY` / `HIST_KEY` 四处常量 | ❌ |
+| 其中 L68-76 | `.test-pill` 与 `body.is-test` 的显隐规则 | ❌ |
+| 其中 L3125-3132 | `init()` 里按 `IS_TEST` 决定标题、页脚、角标绑定 | ❌ |
+| `TEST\index.html` | 测试版全部代码，结构同上 | ✅ 主要改这里 |
+| `TEST\CHANGELOG.md` | 待发布版本的日志草稿 | ✅ |
+| `TEST\VERSION.txt` | 待发布版本号（当前 `1.5.0`） | ✅ |
+| `TEST\promote.ps1` | 备份正式版 → 复制测试版 → 换 BUILD/版本 → 合并日志 → 校验失败自动恢复 | 谨慎 |
+| `TEST\rollback.ps1` | 取 archive 最新 `prod-*.html`，先备份当前正式版再恢复 | 谨慎 |
+| `TEST\README.md` | 测试环境使用说明（含 8 步发布流程） | ✅ |
+| `TEST\演练记录-2026-11-01.md` | 历史演练记录，正文路径为历史值，**勿改写** | 只读 |
+| `TEST\e2e\` | 回归测试：`run.cmd` 双击跑 44 项 / 27 秒；`specs\` 按组拆分；`lib\` 是框架 | ✅ 改行为时同步改断言 |
+| `更新日志.md` | 累计日志；只在 `<!-- NEW-RELEASES -->` 下方插入，其余不回改 | 追加 |
+
+## 已知坑（踩过的、绕开的）
+
+1. **`TEST 测试版` 角标在正式版 DOM 里也存在**。判断角标不能靠搜 DOM 文本，要看 `<body>` 有没有 `is-test` 类。我第一次自检就误报过。
+2. **`promote.ps1` 要求 `const BUILD = 'test';` 有且只有一处**，多一处直接拒发。
+3. **archive 的 html 和日志分别计 20 份**，所以两类数量可以不相等（现在 12 + 8）。早期只有 html 备份，日志备份是后来加的。
+4. **同一版本号重复发布会跳过日志合并**，避免 `更新日志.md` 出现重复 heading。
+5. **PowerShell 的 `-like` 在含中文全角标点的长串上会意外返回 false**，而 `IndexOf` 能命中。做文本替换的守卫判断用 `.Contains()`，别用 `-like`。
+6. **函数里既 echo 又 return 会把返回值变成数组**，静默污染后续处理。要 echo 用 `Write-Host`。
+7. **`.ics` 导入在 Win11 上会弹 Outlook 登录页**，事件根本没导入——这不是权限问题，是系统没日历 App。
+8. **`file://` 下部分浏览器限制通知权限**，属浏览器安全策略，不是程序 bug。
+9. **删了 `temp\` 之后，`交付物\` 的 docx 和标注图无法重新生成**（生成脚本 `build_ui_report.py`、`annotate_layout.py` 只在回收包 zip 里）。
+10. **改完页面要验证 JS 没报错**，用这条（冒烟级，抓不到行为回归）：
+
+```powershell
+$edge = 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
+& $edge --headless --disable-gpu --virtual-time-budget=4000 `
+  --dump-dom "file:///E:/personal_workspace/TEST/index.html" 2>$null |
+  Out-File "$env:TEMP\dom.html" -Encoding utf8
+# 然后查 <title>、<body> 的类、页脚版本号
+```
+
+11. **应用保存是 300ms 防抖**（`save()` → `setTimeout(flushSave, 300)`）。改完操作立刻读 `localStorage` 会读到旧值，写测试必须用 `waitState` 轮询。
+12. **`.cmd` 批处理文件里不要写中文**。文件是 UTF-8，cmd 按 GBK 解析，中文行会被当成命令执行（我踩过：`run.cmd` 报 `'带运行时' is not recognized`）。`.cmd` 里只用 ASCII，中文放 `.md` 和 `.js` 里。
+
+## 下一步（第一个动作写到能直接执行的程度）
+
+**第一步（现在就能跑，确认基线没变）：**
+
+```powershell
+$w='E:\personal_workspace'
+Select-String -Path "$w\index.html","$w\TEST\index.html" -Pattern "const BUILD\s*=|const BUILD_VERSION\s*="
+Compare-Object (Get-Content "$w\index.html") (Get-Content "$w\TEST\index.html")
+Get-Content "$w\TEST\VERSION.txt"
+```
+
+预期：4 行版本标记、差异只有 BUILD 和 BUILD_VERSION 两行、版本号 `1.5.0`。不符合就先查原因，别往下改。
+
+**第二步（需要用户回答，不能自己替他选）：**
+下一个功能做哪个？候选与前置条件见 §未完成第 1–3 项。用户没定之前**不要动代码**。
+
+**第三步（用户点头后）：** 从 `未完成` 第 1 项起，或按用户指定功能，先改 `TEST\index.html`，再按 `TEST\README.md` 的 8 步走。
+
+**第四步（每次改完、发布之前，强制）：** 双击 `TEST\e2e\run.cmd`，44 项必须全绿才允许发布。红了先看是哪一组、哪条断言，不要"应该没问题"就硬发。改了行为导致断言过期，要同步改断言并说明理由。
+
+**可选（用户还没决定）：** 建 git 仓库。现在只有 archive 的整文件备份，改动没有差异记录。
+
+```powershell
+cd E:\personal_workspace
+git init
+git add index.html 更新日志.md TEST status backups 交付物 project01
+git commit -m "baseline v1.5.0"
+```
