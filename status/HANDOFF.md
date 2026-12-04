@@ -100,6 +100,10 @@ status\           ← 本目录，协作交接文件
 | `TEST\演练记录-2026-11-01.md` | 历史演练记录，正文路径为历史值，**勿改写** | 只读 |
 | `TEST\e2e\` | 回归测试：`run.cmd` 双击跑 44 项 / 27 秒；`specs\` 按组拆分；`lib\` 是框架 | ✅ 改行为时同步改断言 |
 | `更新日志.md` | 累计日志；只在 `<!-- NEW-RELEASES -->` 下方插入，其余不回改 | 追加 |
+| `README.md` | GitHub 仓库门面：是什么、怎么跑、怎么测、已知限制 | ✅ |
+| `.gitignore` | 排除 `backups/`（真实数据）、`TEST/archive/`、`交付物/`、`project01/`、`*.ics` | 谨慎：改错会把真实数据推上去 |
+| `.gitattributes` | `* -text`，禁止 git 转换换行符（`rollback.ps1` 要求逐字节一致） | 只读 |
+| `status\` | 交接文档本目录 | ✅ 由 AI 维护 |
 
 ## 已知坑（踩过的、绕开的）
 
@@ -124,6 +128,8 @@ $edge = 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
 
 11. **应用保存是 300ms 防抖**（`save()` → `setTimeout(flushSave, 300)`）。改完操作立刻读 `localStorage` 会读到旧值，写测试必须用 `waitState` 轮询。
 12. **`.cmd` 批处理文件里不要写中文**。文件是 UTF-8，cmd 按 GBK 解析，中文行会被当成命令执行（我踩过：`run.cmd` 报 `'带运行时' is not recognized`）。`.cmd` 里只用 ASCII，中文放 `.md` 和 `.js` 里。
+13. **本机到 `github.com:22` 被拒绝**（`Connection refused`），443 可用。已在 `~/.ssh/config` 把 `github.com` 重定向到官方备用入口 `ssh.github.com:443`。**`git remote` 的地址不要改**，保持 `git@github.com:lengbandeng/plan_workbench.git`；想恢复原状就删掉 `~/.ssh/config` 里那一段。
+14. **`.gitattributes` 里写了 `* -text`**，禁止 git 转换换行符。原因是 `rollback.ps1` 要求恢复后的正式版与备份**逐字节一致**，一旦 CRLF 被归一化成 LF，`09-publish` 组会假红。别随手删这一行。
 
 ## 下一步（第一个动作写到能直接执行的程度）
 
@@ -145,11 +151,16 @@ Get-Content "$w\TEST\VERSION.txt"
 
 **第四步（每次改完、发布之前，强制）：** 双击 `TEST\e2e\run.cmd`，44 项必须全绿才允许发布。红了先看是哪一组、哪条断言，不要"应该没问题"就硬发。改了行为导致断言过期，要同步改断言并说明理由。
 
-**可选（用户还没决定）：** 建 git 仓库。现在只有 archive 的整文件备份，改动没有差异记录。
+**第五步（每次收工）：** 提交并推送。
 
 ```powershell
 cd E:\personal_workspace
-git init
-git add index.html 更新日志.md TEST status backups 交付物 project01
-git commit -m "baseline v1.5.0"
+git add -A
+git status --short        # 必须确认没有 backups/ 交付物/ project01/ TEST/archive/ 混进来
+git commit -m "改了什么"
+git push
 ```
+
+> `.gitignore` 会挡住私人数据，但提交前仍然看一眼 `git status`。`backups/` 一旦进了 commit 历史，删文件也删不掉历史，只能重写历史——这是本项目唯一不可逆的操作风险。
+>
+> 仓库：<https://github.com/lengbandeng/plan_workbench>（公开，`main` 分支）。SSH 走 443，见已知坑 13。
