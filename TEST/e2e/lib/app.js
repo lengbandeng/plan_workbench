@@ -55,15 +55,22 @@ function buildState(opt) {
     flow: { nodes: [], edges: [], scale: 1 },
     dailyFlow: { nodes: [], edges: [], scale: 1 }
   };
-  const mk = t => ({
-    id: t.id,
-    title: t.title || t.id,
-    note: t.note || '',
-    deadline: t.deadline || '',
-    dlTime: t.dlTime || '',
-    createdAt: t.createdAt || createdAt,
-    list: t.list || 'core'
-  });
+  const mk = t => {
+    const o = {
+      id: t.id,
+      title: t.title || t.id,
+      note: t.note || '',
+      deadline: t.deadline || '',
+      dlTime: t.dlTime || '',
+      createdAt: t.createdAt || createdAt,
+      list: t.list || 'core'
+    };
+    /* 重复任务种子：repeat / lastDone / doneCount 要原样保留，否则测不了重复规则 */
+    if (t.repeat) o.repeat = JSON.parse(JSON.stringify(t.repeat));
+    if (t.lastDone) o.lastDone = t.lastDone;
+    if (t.doneCount != null) o.doneCount = t.doneCount;
+    return o;
+  };
   for (const t of opt.tasks || []) st.tasks[t.list || 'core'].push(mk(t));
   for (const t of opt.completed || []) {
     const task = mk(t);

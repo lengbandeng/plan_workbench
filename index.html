@@ -312,6 +312,7 @@
   .badge.green{background:var(--green-soft);color:#065f46}
   .badge.red{background:var(--red-soft);color:#991b1b}
   .badge.amber{background:var(--amber-soft);color:#92400e}
+  .badge.rep{background:var(--violet-soft);color:#5b21b6}
   .badge .mod-tag{width:0;height:0}
   .t-note{
     margin-top:6px;font-size:12.5px;color:var(--muted);word-break:break-word;
@@ -374,7 +375,8 @@
     position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
     color:var(--faint);font-size:12.5px;text-align:center;pointer-events:none;line-height:1.9;
   }
-  .zoom-layer{position:relative;transform-origin:0 0;transition:transform .12s;cursor:grab}
+  /* 不做 transform 过渡：缩放要以光标为基准即时生效，动画期间滚动补偿会对不齐 */
+  .zoom-layer{position:relative;transform-origin:0 0;cursor:grab}
 
   /* 连线层 */
   svg.edges{position:absolute;inset:0;overflow:visible;pointer-events:none}
@@ -411,13 +413,18 @@
   .fn-deadline.today{background:var(--amber-soft);color:var(--amber)}
   .fn-note{font-size:11.5px;color:var(--muted);word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .fn-note:empty{display:none}
+  /* 连线端口：四个边缘各一个，从任意一侧都能拉出连线 */
   .fn-port{
-    position:absolute;right:-8px;top:50%;width:15px;height:15px;transform:translateY(-50%);
-    border-radius:50%;background:var(--primary);border:2.5px solid #fff;box-shadow:0 0 0 1.5px var(--primary);
-    cursor:crosshair;z-index:3;transition:.15s;
+    position:absolute;width:15px;height:15px;border-radius:50%;
+    background:var(--primary);border:2.5px solid #fff;box-shadow:0 0 0 1.5px var(--primary);
+    cursor:crosshair;z-index:4;transition:box-shadow .15s,background .15s;
   }
+  .fn-port[data-side="right"]{right:-8px;top:50%;margin-top:-7.5px}
+  .fn-port[data-side="left"]{left:-8px;top:50%;margin-top:-7.5px}
+  .fn-port[data-side="top"]{top:-8px;left:50%;margin-left:-7.5px}
+  .fn-port[data-side="bottom"]{bottom:-8px;left:50%;margin-left:-7.5px}
   .fnode.done .fn-port{background:#94a3b8;box-shadow:0 0 0 1.5px #94a3b8}
-  .fn-port:hover{transform:translateY(-50%) scale(1.18)}
+  .fn-port:hover{background:#1d4ed8;box-shadow:0 0 0 4px rgba(37,99,235,.28)}
   .fn-port,.fn-head{touch-action:none}
   .fn-actions{
     display:flex;gap:4px;padding:6px 8px;border-top:1px dashed var(--line);
@@ -625,6 +632,32 @@
   }
   .qdate button:hover{border-color:var(--primary);color:var(--primary)}
   .qdate button.on{background:var(--primary-soft);border-color:#bfdbfe;color:var(--primary);font-weight:600}
+
+  /* ── 重复任务设置 ── */
+  .rep-modes{display:flex;flex-wrap:wrap;gap:6px}
+  .rep-modes button{
+    border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:12px;
+    color:var(--muted);background:#fff;transition:.15s;
+  }
+  .rep-modes button:hover{border-color:var(--violet);color:var(--violet)}
+  .rep-modes button.on{background:var(--violet-soft);border-color:#c4b5fd;color:#5b21b6;font-weight:700}
+  .rep-body{margin-top:8px;display:flex;flex-direction:column;gap:7px}
+  .rep-row{display:flex;flex-wrap:wrap;align-items:center;gap:7px;font-size:12.5px;color:var(--muted)}
+  .rep-row select,.rep-row input[type=number]{
+    border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:12.5px;background:#fff;
+  }
+  .rep-row input[type=number]{width:64px;text-align:center}
+  .rep-row select:focus,.rep-row input:focus{outline:none;border-color:var(--violet);box-shadow:0 0 0 3px var(--violet-soft)}
+  .rep-wd{display:flex;gap:4px;flex-wrap:wrap}
+  .rep-wd button{
+    width:32px;height:28px;border:1px solid var(--line);border-radius:7px;background:#fff;
+    font-size:12px;color:var(--muted);transition:.15s;
+  }
+  .rep-wd button:hover{border-color:var(--violet);color:var(--violet)}
+  .rep-wd button.on{background:var(--violet);border-color:var(--violet);color:#fff;font-weight:700}
+  .rep-hint{margin-top:6px;font-size:11.5px;color:var(--faint);line-height:1.6}
+  .rep-hint b{color:var(--muted)}
+  .fn-deadline.rep{background:var(--violet-soft);color:#5b21b6}
   .badge.clickable{cursor:pointer;transition:.15s}
   .badge.clickable:hover{box-shadow:0 0 0 2px rgba(37,99,235,.16)}
 
@@ -751,7 +784,7 @@
             </div>
             <div class="canvas-wrap" id="canvas">
               <div class="zoom-layer" id="zoomLayer"></div>
-              <div class="canvas-tip" id="canvasTip">🖱 从下方「月 / 周 / 日 / 核心」模块拖动任务到这里<br>⭘ 拖动节点的蓝色圆点可连线 · 拖拽节点头部可移动<br>🖲 滚轮缩放画布 · 按住空白处拖动平移</div>
+              <div class="canvas-tip" id="canvasTip">🖱 从下方「月 / 周 / 日 / 核心」模块拖动任务到这里<br>⭘ 拖动节点四周任一侧的蓝色圆点可连线 · 拖拽节点头部可移动<br>🖲 滚轮以光标为中心缩放 · 按住空白处拖动平移</div>
             </div>
             <div class="flow-cats-head" id="flowCatsHead"></div>
             <div class="flow-cats" id="flowCats"></div>
@@ -879,13 +912,163 @@ function deadlineLabel(task, done){
   return deadlineInfo(task.deadline, task.dlTime).label;
 }
 
+/* ═══════════════════ 重复任务：规则、下一次到期、周期重置 ═══════════════════ */
+/* 计时口径（这是重复任务唯一需要解释的规则）：
+   重复任务只保留「一个待办」，它的截止时间永远是「当前这次到期」：
+   · 每天    → 指向今天的截止时刻；今天过了显示逾期，跨过今天 00:00 自动指向明天；
+   · 每周X   → 指向本周的这个星期几；本周这次过了算逾期，到下周一自动指向下周同一个星期几；
+   · 每月N日 → 指向本月的 N 日（该月没有 N 日就按当月最后一天）；到下月 1 日自动指向下个月；
+   · 自定义每 N 天 / N 周 / N 月 → 按 N 倍周期推进，重置规则同上。
+   完成一次 = 把截止时间滚到下一次（不归档到「已完成」），所以漏做不会堆成很多条逾期；
+   进度条按「本周期」计算，不会因为创建得早就一直是满的。 */
+const REPEAT_WEEK_CN = ['周日','周一','周二','周三','周四','周五','周六'];
+const REPEAT_ICS_DAY = ['SU','MO','TU','WE','TH','FR','SA'];
+const REPEAT_FREQS = ['daily','weekly','monthly'];
+function repeatValid(r){ return !!(r && REPEAT_FREQS.indexOf(r.freq) >= 0); }
+function repeatInterval(r){ return Math.max(1, Math.min(99, Math.round(+((r && r.interval) || 1)) || 1)); }
+function repeatText(r){
+  if(!repeatValid(r)) return '';
+  const iv = repeatInterval(r);
+  if(r.freq === 'daily') return iv === 1 ? '每天' : '每 ' + iv + ' 天';
+  if(r.freq === 'weekly'){
+    const wd = (r.weekday != null && +r.weekday >= 0 && +r.weekday <= 6) ? +r.weekday : null;
+    return (iv === 1 ? '每周' : '每 ' + iv + ' 周') + (wd == null ? '' : REPEAT_WEEK_CN[wd].slice(1));
+  }
+  const md = (r.monthDay != null && +r.monthDay >= 1 && +r.monthDay <= 31) ? Math.round(+r.monthDay) : null;
+  return (iv === 1 ? '每月' : '每 ' + iv + ' 个月') + (md == null ? '' : ' ' + md + ' 日');
+}
+function daysInMonth(y, m){ return new Date(y, m + 1, 0).getDate(); }
+function occTimeMs(dateStr, timeStr){
+  const d = parseDate(dateStr);
+  if(!d) return null;
+  const t = normTime(timeStr);
+  d.setHours(t ? +t.slice(0,2) : 23, t ? +t.slice(3,5) : 59, 0, 0);
+  return d.getTime();
+}
+/* 从某一次到期推到下一次到期（日历意义上的 +N 天 / +N 周 / +N 月） */
+function repeatNextDate(r, dateStr){
+  const d = parseDate(dateStr);
+  if(!d) return '';
+  const iv = repeatInterval(r);
+  if(r.freq === 'daily'){ d.setDate(d.getDate() + iv); return ymd(d); }
+  if(r.freq === 'weekly'){ d.setDate(d.getDate() + 7 * iv); return ymd(d); }
+  const md = (r.monthDay != null && +r.monthDay >= 1) ? Math.min(31, Math.round(+r.monthDay)) : d.getDate();
+  const target = new Date(d.getFullYear(), d.getMonth() + iv, 1);
+  target.setDate(Math.min(md, daysInMonth(target.getFullYear(), target.getMonth())));
+  return ymd(target);
+}
+/* 把日期吸附到规则上（不早于起点）：每周X → 最近的星期几；每月N日 → 最近的 N 日 */
+function repeatSnapDate(r, dateStr){
+  const d = parseDate(dateStr) || new Date();
+  if(r.freq === 'daily') return ymd(d);
+  if(r.freq === 'weekly'){
+    const wd = (r.weekday != null && +r.weekday >= 0 && +r.weekday <= 6) ? +r.weekday : d.getDay();
+    d.setDate(d.getDate() + ((wd - d.getDay() + 7) % 7));
+    return ymd(d);
+  }
+  const md = (r.monthDay != null && +r.monthDay >= 1) ? Math.min(31, Math.round(+r.monthDay)) : d.getDate();
+  const start = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  d.setDate(1);
+  d.setDate(Math.min(md, daysInMonth(d.getFullYear(), d.getMonth())));
+  if(d.getTime() < start.getTime()){
+    d.setDate(1);
+    d.setMonth(d.getMonth() + 1);
+    d.setDate(Math.min(md, daysInMonth(d.getFullYear(), d.getMonth())));
+  }
+  return ymd(d);
+}
+/* 某个时间点所在「周期」的起点：自然日 / 周一 / 月初 */
+function repeatPeriodStart(r, ms){
+  const d = new Date(ms);
+  if(r.freq === 'daily'){ d.setHours(0,0,0,0); }
+  else if(r.freq === 'weekly'){
+    const wd = (d.getDay() + 6) % 7;   /* 周一 = 0 */
+    d.setDate(d.getDate() - wd); d.setHours(0,0,0,0);
+  }else{ d.setDate(1); d.setHours(0,0,0,0); }
+  return d.getTime();
+}
+/* 上一次到期（用于算周期进度）：按规则往回退一个周期 */
+function repeatPrevDate(r, dateStr){
+  const d = parseDate(dateStr);
+  if(!d) return '';
+  const iv = repeatInterval(r);
+  if(r.freq === 'daily'){ d.setDate(d.getDate() - iv); return ymd(d); }
+  if(r.freq === 'weekly'){ d.setDate(d.getDate() - 7 * iv); return ymd(d); }
+  const md = (r.monthDay != null && +r.monthDay >= 1) ? Math.min(31, Math.round(+r.monthDay)) : d.getDate();
+  const target = new Date(d.getFullYear(), d.getMonth() - iv, 1);
+  target.setDate(Math.min(md, daysInMonth(target.getFullYear(), target.getMonth())));
+  return ymd(target);
+}
+/* 进度条起点：重复任务按「上一次到期 → 这一次到期」这一个周期算，
+   而不是从创建时间算（否则永远是满格），也不是按自然日/周/月起算（未来周期会显示 0%）。 */
+function repeatProgressStart(task, occMs){
+  const prev = occTimeMs(repeatPrevDate(task.repeat, task.deadline || todayStr()), task.dlTime);
+  return prev !== null ? prev : (occMs - 7 * DAY_MS);
+}
+/* 推进到下一次到期；返回下次到期的毫秒时间戳。
+   force=true 表示「至少往前推一次」——完成 / 跳过时，即使当前这次还没到点也要滚到下一次。 */
+function advanceRepeatTask(task, now, force){
+  if(!repeatValid(task.repeat)) return null;
+  const t0 = now || Date.now();
+  let date = normDate(task.deadline) || repeatSnapDate(task.repeat, todayStr());
+  let ms = occTimeMs(date, task.dlTime);
+  if(force){
+    const first = repeatNextDate(task.repeat, date);
+    if(first){ date = first; ms = occTimeMs(date, task.dlTime); }
+  }
+  let guard = 0;
+  while(ms !== null && ms <= t0 && guard++ < 800){
+    const next = repeatNextDate(task.repeat, date);
+    if(!next || next === date) break;
+    date = next; ms = occTimeMs(date, task.dlTime);
+  }
+  task.deadline = date;
+  return ms;
+}
+/* 把「已经翻过去的周期」补到当前周期：错过的那一次不累积成多条逾期 */
+function syncRepeatTask(task, now){
+  if(!repeatValid(task.repeat)) return false;
+  const r = task.repeat;
+  const t0 = now || Date.now();
+  let changed = false;
+  const snap = repeatSnapDate(r, normDate(task.deadline) || todayStr());
+  if(snap && normDate(task.deadline) !== snap){ task.deadline = snap; changed = true; }
+  let occ = occTimeMs(task.deadline, task.dlTime);
+  const start = repeatPeriodStart(r, t0);
+  let guard = 0;
+  while(occ !== null && occ < start && guard++ < 800){
+    const next = repeatNextDate(r, task.deadline);
+    if(!next || next === task.deadline) break;
+    task.deadline = next; occ = occTimeMs(next, task.dlTime); changed = true;
+  }
+  return changed;
+}
+function syncRepeats(){
+  let changed = false;
+  LIST_KEYS.forEach(k => (state.tasks[k] || []).forEach(t => {
+    if(t && repeatValid(t.repeat) && syncRepeatTask(t)) changed = true;
+  }));
+  if(changed) save();
+  return changed;
+}
+/* 旧备份 / 导入数据里的 repeat 字段规范化 */
+function normalizeRepeatRule(task){
+  if(!task || !task.repeat) return;
+  const r = task.repeat;
+  if(!repeatValid(r)){ task.repeat = null; return; }
+  const out = { freq: r.freq, interval: repeatInterval(r) };
+  if(r.freq === 'weekly' && r.weekday != null && +r.weekday >= 0 && +r.weekday <= 6) out.weekday = Math.round(+r.weekday);
+  if(r.freq === 'monthly' && r.monthDay != null && +r.monthDay >= 1 && +r.monthDay <= 31) out.monthDay = Math.round(+r.monthDay);
+  task.repeat = out;
+}
+
 /* 进度条：创建时间 → 截止时间 的全程比例；已完成 100%；无期限 0% */
 function progressInfo(task, done){
   if(done) return { pct:100, cls:'done', label:'✓ 已完成', tip:'该任务已完成' };
   const dl = dlStamp(task);
   if(dl === Infinity) return { pct:0, cls:'none', label:'无期限', tip:'该任务未设置截止时间' };
   const now = Date.now();
-  const start = stampOf(task.createdAt) || (dl - 7 * DAY_MS);
+  const start = (repeatValid(task.repeat) ? repeatProgressStart(task, dl) : stampOf(task.createdAt)) || (dl - 7 * DAY_MS);
   const span = dl - start;
   let pct = span > 0 ? ((now - start) / span) * 100 : 100;
   pct = Math.max(0, Math.min(100, Math.round(pct)));
@@ -893,7 +1076,10 @@ function progressInfo(task, done){
   const cls = left < 0 ? 'over' : left <= DAY_MS ? 'd1' : left <= 3 * DAY_MS ? 'd3' : left <= 7 * DAY_MS ? 'd7' : 'far';
   const label = left < 0 ? remainText(left).replace('已逾期 ', '逾期 ')
                          : remainText(left).replace('剩余 ', '剩 ');
-  return { pct, cls, label, tip:'距截止 ' + remainText(left) + ' · 已用掉 ' + pct + '% 的时间' };
+  const tip = repeatValid(task.repeat)
+    ? '本周期已过 ' + pct + '% · 距本次到期 ' + remainText(left)
+    : '距截止 ' + remainText(left) + ' · 已用掉 ' + pct + '% 的时间';
+  return { pct, cls, label, tip };
 }
 function progressHTML(task, done){
   const p = progressInfo(task, done);
@@ -915,7 +1101,7 @@ const MODULES = {
 };
 /* ── 构建标记：发布脚本会把 'test' 改成 'prod' ── */
 const BUILD = 'prod';
-const BUILD_VERSION = '1.6.0';
+const BUILD_VERSION = '1.7.0';
 const IS_TEST = BUILD === 'test';
 const PROD_STORE_KEY = 'onionPlan.state.v2';
 const STORE_KEY = IS_TEST ? 'onionPlan.state.v2.test' : PROD_STORE_KEY;
@@ -1080,7 +1266,7 @@ function syncModalLock(){
 }
 
 /* ═══════════════════ 渲染：列表区 ═══════════════════ */
-function renderAll(){ renderStats(); renderModules(); renderFlowAll(); }
+function renderAll(){ syncRepeats(); renderStats(); renderModules(); renderFlowAll(); }
 
 function remindBannerDismissed(){
   try{ return sessionStorage.getItem('plan.remindBanner.' + todayStr()) === '1'; }catch(e){ return false; }
@@ -1158,6 +1344,14 @@ function shiftTaskBy(id, days){
   const f = findByTask(id);
   if(!f || f.list === 'completed') return;
   pushUndo();
+  /* 重复任务的「顺延」= 跳过本次：整体挪节奏会让规则变得不可解释 */
+  if(repeatValid(f.task.repeat)){
+    advanceRepeatTask(f.task, Date.now(), true);
+    save(); renderAll();
+    toast('⏭ 已跳到下一次：' + fmtDate(f.task.deadline) +
+      (normTime(f.task.dlTime) ? ' ' + normTime(f.task.dlTime) : ' 23:59') + '（' + repeatText(f.task.repeat) + '，Ctrl+Z 可撤销）', 3000);
+    return;
+  }
   const nd = shiftTaskDate(f.task, days);
   save(); renderAll();
   toast('已顺延到 ' + fmtDate(nd) + (f.task.dlTime ? ' ' + f.task.dlTime : '') + '（Ctrl+Z 可撤销）');
@@ -1216,9 +1410,11 @@ function openQuickDateModal(taskId){
 /* ── 批量重排 ── */
 function openRescheduleModal(){
   const rows = [];
-  LIST_KEYS.forEach(k => state.tasks[k].forEach(t => { if(t.deadline) rows.push({ k:k, t:t }); }));
+  /* 重复任务按自己的节奏走，不参与批量改期；否则批量改日期会把「每周三」之类的规则改乱 */
+  LIST_KEYS.forEach(k => state.tasks[k].forEach(t => { if(t.deadline && !repeatValid(t.repeat)) rows.push({ k:k, t:t }); }));
+  if(!rows.length){ toast('还没有可重排的带截止日期任务'); return; }
+  const repeatCount = LIST_KEYS.reduce((n,k) => n + state.tasks[k].filter(t => repeatValid(t.repeat)).length, 0);
   rows.sort((a,b) => dlStamp(a.t) - dlStamp(b.t));
-  if(!rows.length){ toast('还没有带截止日期的任务'); return; }
 
   const sel = new Set(rows.filter(r => dlStamp(r.t) <= todayEndMs()).map(r => r.t.id));
   const now = Date.now();
@@ -1241,7 +1437,7 @@ function openRescheduleModal(){
     <div class="overlay"><div class="modal" style="max-width:600px">
       <div class="modal-hd"><h3>↷ 重排助手</h3><button class="modal-x" data-close>✕</button></div>
       <div class="modal-bd">
-        <div class="modal-note">勾选要调整的任务，选择目标日期或顺延天数。逾期任务默认已勾选。</div>
+        <div class="modal-note">勾选要调整的任务，选择目标日期或顺延天数。逾期任务默认已勾选。${repeatCount ? '重复任务（' + repeatCount + ' 项）按自己的节奏滚动，不在重排范围内。' : ''}</div>
         <div class="rs-toolbar" id="rs_targets">
           <span style="font-size:12px;color:var(--muted)">改到：</span>
           <button type="button" class="rs-chip on" data-t="today">今天</button>
@@ -1327,7 +1523,7 @@ function openRescheduleModal(){
   });
   root.querySelector('#rs_overdue').addEventListener('click', () => {
     const ids = [];
-    LIST_KEYS.forEach(k => state.tasks[k].forEach(t => { if(isOverdueTask(t)) ids.push(t.id); }));
+    LIST_KEYS.forEach(k => state.tasks[k].forEach(t => { if(isOverdueTask(t) && !repeatValid(t.repeat)) ids.push(t.id); }));
     if(!ids.length){ toast('没有逾期任务'); return; }
     pushUndo();
     ids.forEach(id => { const f = findByTask(id); if(f) setTaskDeadline(f.task, todayStr()); });
@@ -1614,6 +1810,13 @@ function exportICS(){
     lines.push('DTEND:' + icsStamp(ms + 30*60000));
     lines.push('SUMMARY:' + icsEscape(t.title));
     if(t.note) lines.push('DESCRIPTION:' + icsEscape(t.note));
+    /* 重复任务导出成日历重复事件，导入系统日历后也能按节奏响 */
+    if(repeatValid(t.repeat)){
+      const r = t.repeat, iv = repeatInterval(r);
+      if(r.freq === 'daily') lines.push('RRULE:FREQ=DAILY;INTERVAL=' + iv);
+      else if(r.freq === 'weekly') lines.push('RRULE:FREQ=WEEKLY;INTERVAL=' + iv + (r.weekday != null ? ';BYDAY=' + REPEAT_ICS_DAY[+r.weekday] : ''));
+      else lines.push('RRULE:FREQ=MONTHLY;INTERVAL=' + iv + (r.monthDay != null ? ';BYMONTHDAY=' + Math.round(+r.monthDay) : ''));
+    }
     lines.push('BEGIN:VALARM','TRIGGER:-PT30M','ACTION:DISPLAY','DESCRIPTION:' + icsEscape(t.title),'END:VALARM');
     lines.push('END:VEVENT');
   });
@@ -1670,7 +1873,7 @@ function openTaskFilterModal(kind){
         ${groups[k].map(t => {
           const main = `
             <div class="flt-title">${esc(t.title)}</div>
-            <div class="flt-meta"><span>📅 ${esc(deadlineLabel(t, done))}</span>${done ? '<span>✓ 完成于 ' + esc(fmtDate(t.doneAt)) + '</span>' : ''}</div>`;
+            <div class="flt-meta"><span>📅 ${esc(deadlineLabel(t, done))}</span>${repeatValid(t.repeat) ? '<span>🔁 ' + esc(repeatText(t.repeat)) + '</span>' : ''}${done ? '<span>✓ 完成于 ' + esc(fmtDate(t.doneAt)) + '</span>' : ''}</div>`;
           return `<div class="flt-row${done ? ' done' : ''}" data-id="${esc(t.id)}" data-list="${k}">
             <button type="button" class="t-check${done ? ' on' : ''}" data-act="${done ? 'restore' : 'done'}" role="checkbox" aria-checked="${done ? 'true' : 'false'}" title="${done ? '取消完成，回到原来的模块' : '标记为已完成'}" aria-label="${done ? '取消完成' : '标记完成'}"></button>
             ${done
@@ -1796,20 +1999,26 @@ function taskCard(task, listKey){
   div.dataset.id = task.id;
   div.dataset.list = listKey;
   const dl = deadlineInfo(task.deadline, task.dlTime);
+  const rep = repeatValid(task.repeat) ? repeatText(task.repeat) : '';
+  const repTip = rep ? ('重复任务：' + rep + (task.doneCount ? '，已累计完成 ' + task.doneCount + ' 次' : '') + '；完成后自动滚到下一次，不归档') : '';
   const ops = doneCard
     ? `<button class="t-op" data-act="restore">恢复</button><button class="t-op danger" data-act="del">删除</button>`
-    : `<button class="t-op" data-act="shift" title="顺延 1 天">顺延</button><button class="t-op" data-act="edit">编辑</button><button class="t-op danger" data-act="del">删除</button>`;
+    : (rep
+        ? `<button class="t-op" data-act="skip" title="跳到下一次，不记为完成">跳过</button>`
+        : `<button class="t-op" data-act="shift" title="顺延 1 天">顺延</button>`) +
+      `<button class="t-op" data-act="edit">编辑</button><button class="t-op danger" data-act="del">删除</button>`;
   div.innerHTML = `
     <div class="t-row1">
       <span class="t-title">${esc(task.title)}</span>
       <span class="t-ops">${ops}</span>
       <button type="button" class="t-check${doneCard ? ' on' : ''}" data-act="${doneCard ? 'restore' : 'done'}"
         role="checkbox" aria-checked="${doneCard ? 'true' : 'false'}"
-        title="${doneCard ? '点击取消完成，任务会回到原来的模块' : '点击标记为已完成'}"
+        title="${doneCard ? '点击取消完成，任务会回到原来的模块' : (rep ? '完成本次，自动滚到下一次' : '点击标记为已完成')}"
         aria-label="${doneCard ? '取消完成' : '标记完成'}"></button>
     </div>
     <div class="t-row2">
       <span class="badge ${doneCard ? 'gray' : dl.cls + ' clickable'}" ${doneCard ? '' : 'data-act="date" title="点击快速改期"'}>📅 ${esc(deadlineLabel(task, doneCard))}</span>
+      ${rep ? `<span class="badge rep" title="${esc(repTip)}">🔁 ${esc(rep)}</span>` : ''}
       ${doneCard ? `<span class="badge green">✓ 完成于 ${esc(fmtDate(task.doneAt))}</span>` : ''}
     </div>
     <div class="t-note">${esc(task.note)}</div>
@@ -1868,9 +2077,19 @@ function mapLinkedNodes(id, fn){
 function completeTask(id){
   const found = findByTask(id);
   if(!found) return;
+  if(found.list === 'completed') return;
   pushUndo();
   const { task } = found;
-  if(found.list === 'completed') return;
+  /* 重复任务：完成一次 = 滚到下一次，不归档；否则每天的例行任务会塞满「已完成」 */
+  if(repeatValid(task.repeat)){
+    advanceRepeatTask(task, Date.now(), true);
+    task.lastDone = nowStr();
+    task.doneCount = (+task.doneCount || 0) + 1;
+    save(); renderAll();
+    toast('✅ 已完成本次《' + task.title + '》，下次 ' + fmtDate(task.deadline) +
+      (normTime(task.dlTime) ? ' ' + normTime(task.dlTime) : ' 23:59') + '（' + repeatText(task.repeat) + '）', 3200);
+    return;
+  }
   state.tasks[found.list] = state.tasks[found.list].filter(x=>x.id!==id);
   task.doneAt = nowStr(); task.origin = found.list;
   state.tasks.completed.push(task);
@@ -1890,6 +2109,16 @@ function restoreTask(id){
   mapLinkedNodes(id, n => { n.status = 'active'; });
   save(); renderAll();
   toast('↩ 已恢复到「' + MODULES[back].name + '」');
+}
+/* 重复任务「跳过本次」：把截止时间推到下一次，但不记为完成 */
+function skipRepeatOccurrence(id){
+  const f = findByTask(id);
+  if(!f || !repeatValid(f.task.repeat)) return;
+  pushUndo();
+  advanceRepeatTask(f.task, Date.now(), true);
+  save(); renderAll();
+  toast('⏭ 已跳到下一次：' + fmtDate(f.task.deadline) +
+    (normTime(f.task.dlTime) ? ' ' + normTime(f.task.dlTime) : ' 23:59') + '（' + repeatText(f.task.repeat) + '）', 3000);
 }
 /* 删除所有流程（主流程 / 每日区 / 各层实现路径）里关联某任务的节点，并清掉落到它们身上的连线 */
 function removeLinkedNodes(taskId){
@@ -2004,6 +2233,8 @@ function ensureShape(st){
   };
   fix(st.flow.nodes);
   fix(st.dailyFlow.nodes);
+  /* 重复规则规范化（旧备份 / 手改数据 / 导入数据都要过一遍） */
+  Object.keys(st.tasks || {}).forEach(k => (st.tasks[k] || []).forEach(t => normalizeRepeatRule(t)));
 }
 function normalizeStateDates(st){
   LIST_KEYS.forEach(k => (st.tasks[k]||[]).forEach(x => { x.deadline = normDate(x.deadline); x.dlTime = normTime(x.dlTime); }));
@@ -2068,6 +2299,17 @@ function bindDateField(id, initial, initialTime){
 
 /* ═══════════════════ 编辑弹窗（列表任务 & 任务点通用） ═══════════════════ */
 function openTaskModal(pre){
+  const cur = pre.id ? findByTask(pre.id) : null;
+  const curRepeat = cur && repeatValid(cur.task.repeat) ? cur.task.repeat : null;
+  const baseDate = normDate(pre.deadline) || todayStr();
+  const baseDay = parseDate(baseDate) || new Date();
+  let repMode = curRepeat ? (repeatInterval(curRepeat) > 1 ? 'custom' : curRepeat.freq) : 'none';
+  let repFreq = curRepeat ? curRepeat.freq : 'weekly';
+  let repIv = curRepeat ? repeatInterval(curRepeat) : 1;
+  let repWd = (curRepeat && curRepeat.weekday != null) ? +curRepeat.weekday : baseDay.getDay();
+  let repMd = (curRepeat && curRepeat.monthDay != null) ? +curRepeat.monthDay : baseDay.getDate();
+  const repUnit = () => repFreq === 'daily' ? '天' : repFreq === 'weekly' ? '周' : '月';
+
   $('#modalRoot').innerHTML = `
     <div class="overlay">
       <div class="modal">
@@ -2087,6 +2329,17 @@ function openTaskModal(pre){
               <button type="button" data-q="3">+3 天</button>
               <button type="button" data-q="7">+7 天</button>
             </div></div>
+          <div class="field"><label>重复</label>
+            <div class="rep-modes" id="f_rep_modes">
+              <button type="button" data-rep="none">不重复</button>
+              <button type="button" data-rep="daily">每天</button>
+              <button type="button" data-rep="weekly">每周</button>
+              <button type="button" data-rep="monthly">每月</button>
+              <button type="button" data-rep="custom">自定义</button>
+            </div>
+            <div class="rep-body hidden" id="f_rep_body"></div>
+            <div class="rep-hint" id="f_rep_hint"></div>
+          </div>
           <div class="field"><label>所属模块</label>
             <select id="f_list">
               ${Object.entries(MODULES).filter(([k])=>k!=='completed').map(([k,m])=>
@@ -2110,7 +2363,79 @@ function openTaskModal(pre){
     inp.value = ymd(d);
     inp.dispatchEvent(new Event('change'));
     root.querySelectorAll('#f_quickdate button').forEach(x => x.classList.toggle('on', x === b));
+    if(repMode === 'weekly'){ repWd = d.getDay(); renderRep(); }
   }));
+
+  /* ── 重复设置面板 ── */
+  const repBody = root.querySelector('#f_rep_body');
+  const repHint = root.querySelector('#f_rep_hint');
+  function renderRep(){
+    root.querySelectorAll('#f_rep_modes [data-rep]').forEach(b => b.classList.toggle('on', b.dataset.rep === repMode));
+    if(repMode === 'none'){
+      repBody.classList.add('hidden'); repBody.innerHTML = '';
+      repHint.innerHTML = '不重复：完成即归档到「已完成任务」。';
+      return;
+    }
+    repBody.classList.remove('hidden');
+    const wdLabel = REPEAT_WEEK_CN[repWd];
+    const wdChips = `<div class="rep-row"><span>星期</span><div class="rep-wd">${
+      [1,2,3,4,5,6,0].map(w => `<button type="button" data-wd="${w}" class="${repWd===w?'on':''}">${REPEAT_WEEK_CN[w].slice(1)}</button>`).join('')
+    }</div></div>`;
+    const mdRow = `<div class="rep-row"><span>每月</span><input type="number" id="f_rep_md" min="1" max="31" value="${repMd}"><span>日</span><span style="color:var(--faint)">（该月没有这一天就按当月最后一天）</span></div>`;
+    if(repMode === 'custom'){
+      repBody.innerHTML = `
+        <div class="rep-row"><span>频率</span>
+          <select id="f_rep_freq">
+            <option value="daily" ${repFreq==='daily'?'selected':''}>天</option>
+            <option value="weekly" ${repFreq==='weekly'?'selected':''}>周</option>
+            <option value="monthly" ${repFreq==='monthly'?'selected':''}>月</option>
+          </select>
+          <span>间隔</span><input type="number" id="f_rep_interval" min="1" max="99" value="${repIv}">
+          <span>${repUnit()}</span></div>
+        ${repFreq === 'weekly' ? wdChips : ''}${repFreq === 'monthly' ? mdRow : ''}`;
+    }else if(repMode === 'weekly'){
+      repBody.innerHTML = wdChips;
+    }else if(repMode === 'monthly'){
+      repBody.innerHTML = mdRow;
+    }else{
+      repBody.innerHTML = '<div class="rep-row">每天一次</div>';
+    }
+    const fsel = repBody.querySelector('#f_rep_freq');
+    if(fsel) fsel.addEventListener('change', () => { repFreq = fsel.value; renderRep(); });
+    const ivEl = repBody.querySelector('#f_rep_interval');
+    if(ivEl) ivEl.addEventListener('input', () => { repIv = Math.max(1, Math.min(99, Math.round(+ivEl.value) || 1)); });
+    const mdEl = repBody.querySelector('#f_rep_md');
+    if(mdEl) mdEl.addEventListener('input', () => { repMd = Math.max(1, Math.min(31, Math.round(+mdEl.value) || 1)); });
+    repBody.querySelectorAll('.rep-wd button').forEach(btn => btn.addEventListener('click', () => { repWd = +btn.dataset.wd; renderRep(); }));
+    /* 每个模式给一句人话，说明倒计时怎么算 */
+    if(repMode === 'daily'){
+      repHint.innerHTML = '<b>每天：</b>倒计时指向今天的截止时刻；今天没做完会显示逾期，跨过 00:00 自动指向明天，<b>不会堆成好几条逾期</b>。';
+    }else if(repMode === 'weekly'){
+      repHint.innerHTML = '<b>每周' + wdLabel.slice(1) + '：</b>倒计时指向最近的' + wdLabel + '；本周这次没做完算逾期，到下周一自动指向下周' + wdLabel.slice(1) + '。';
+    }else if(repMode === 'monthly'){
+      repHint.innerHTML = '<b>每月 ' + repMd + ' 日：</b>倒计时指向本月 ' + repMd + ' 日；到下月 1 日自动指向下个月；该月没有这一天按最后一天算。';
+    }else{
+      const unit = repUnit();
+      repHint.innerHTML = '<b>每 ' + repIv + ' ' + unit + '</b>：' + (repFreq === 'weekly' ? '固定在' + wdLabel + '，' : '') +
+        '按同样规则滚动；完成后自动跳到下一次，跳过的那一次不累积。';
+    }
+  }
+  root.querySelectorAll('#f_rep_modes [data-rep]').forEach(b => b.addEventListener('click', () => {
+    repMode = b.dataset.rep;
+    if(repMode !== 'none' && repMode !== 'custom'){ repFreq = repMode; repIv = 1; }
+    renderRep();
+  }));
+  function collectRepeat(){
+    if(repMode === 'none') return null;
+    const freq = repMode === 'custom' ? repFreq : repMode;
+    const interval = repMode === 'custom' ? Math.max(1, Math.min(99, Math.round(repIv) || 1)) : 1;
+    const r = { freq: freq, interval: interval };
+    if(freq === 'weekly') r.weekday = repWd;
+    if(freq === 'monthly') r.monthDay = Math.max(1, Math.min(31, Math.round(repMd) || 1));
+    return r;
+  }
+  renderRep();
+
   const close = ()=>{ root.innerHTML=''; };
   root.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', close));
   root.querySelector('.overlay').addEventListener('click', e => { if(e.target===e.currentTarget) close(); });
@@ -2121,23 +2446,41 @@ function openTaskModal(pre){
     const dlTime = deadline ? normTime(root.querySelector('#f_deadline_time').value) : '';
     const note = root.querySelector('#f_note').value.trim();
     const list = root.querySelector('#f_list').value;
+    const rep = collectRepeat();
     pushUndo();
+    let task = null;
     if(pre.id){
       const found = findByTask(pre.id);
-      if(found){
-        found.task.title = title; found.task.note = note; found.task.deadline = deadline; found.task.dlTime = dlTime;
-        if(found.list !== list && found.list !== 'completed'){
-          state.tasks[found.list] = state.tasks[found.list].filter(x=>x.id!==pre.id);
-          found.task.list = list;
-          state.tasks[list].push(found.task);
-        }
+      if(!found){ close(); return; }
+      task = found.task;
+      if(found.list !== list && found.list !== 'completed'){
+        state.tasks[found.list] = state.tasks[found.list].filter(x=>x.id!==pre.id);
+        task.list = list;
+        state.tasks[list].push(task);
       }
     }else{
-      const task = { id: uid(), title, note, deadline, dlTime, createdAt: nowStr(), list };
+      task = { id: uid(), title, note, deadline:'', dlTime:'', createdAt: nowStr(), list };
       state.tasks[list].push(task);
     }
+    task.title = title; task.note = note;
+    if(rep){
+      /* 重复任务的日期就是它的节奏：把日期吸附到规则上（每周三 / 每月 15 日），没填日期就自动取下一次 */
+      task.repeat = rep;
+      task.deadline = repeatSnapDate(rep, deadline || todayStr());
+      task.dlTime = dlTime;
+      syncRepeatTask(task, Date.now());
+    }else{
+      task.repeat = null;
+      task.deadline = deadline;
+      task.dlTime = dlTime;
+    }
     close(); save(); renderAll();
-    toast(pre.id ? '已保存修改' : '已添加任务');
+    if(rep){
+      toast('已保存 · 重复任务：' + repeatText(rep) + '，下次 ' + fmtDate(task.deadline) +
+        (normTime(task.dlTime) ? ' ' + normTime(task.dlTime) : ' 23:59'), 3000);
+    }else{
+      toast(pre.id ? '已保存修改' : '已添加任务');
+    }
   });
 }
 
@@ -2259,9 +2602,9 @@ function renderBottom(){
 function nodeLive(n){
   if(n.taskId){
     const f = findByTask(n.taskId);
-    if(f) return { title:f.task.title, note:f.task.note, deadline:f.task.deadline, dlTime:f.task.dlTime };
+    if(f) return { title:f.task.title, note:f.task.note, deadline:f.task.deadline, dlTime:f.task.dlTime, repeat:f.task.repeat || null };
   }
-  return { title:n.title, note:n.note, deadline:n.deadline, dlTime:n.dlTime };
+  return { title:n.title, note:n.note, deadline:n.deadline, dlTime:n.dlTime, repeat:null };
 }
 
 function renderFlowCanvas(){
@@ -2279,9 +2622,12 @@ function renderFlowCanvas(){
     nEl.style.top  = n.y + 'px';
     const dl = deadlineInfo(live.deadline, live.dlTime);
     const isToday = normDate(live.deadline) === todayStr();
+    /* 四个边缘各一个连线端口：从任意一侧都能拉出连线 */
     const port = !done
-      ? '<span class="fn-port" data-act="connect" title="拖拽到其它任务点建立先后关系"></span>'
+      ? ['right','left','top','bottom'].map(side =>
+          `<span class="fn-port" data-act="connect" data-side="${side}" title="从这个端口拖到另一个任务点建立先后关系"></span>`).join('')
       : '';
+    const rep = repeatValid(live.repeat) ? repeatText(live.repeat) : '';
     const hasSub = !!(n.sub && (n.sub.nodes.length || n.sub.drafts.length));
     let opts = '';
     if(done){
@@ -2301,6 +2647,7 @@ function renderFlowCanvas(){
         </div>
         <div class="fn-meta">
           <span class="fn-deadline ${isToday?'today':''}">📅 ${esc(dl.label)}</span>
+          ${rep ? `<span class="fn-deadline rep" title="重复任务：完成后自动滚到下一次">🔁 ${esc(rep)}</span>` : ''}
         </div>
         <div class="fn-note">${esc(live.note)}</div>
       </div>
@@ -2337,25 +2684,54 @@ function renderEdges(){
   nodes.forEach(n => byId[n.id] = n);
   const mid = FLOW.kind === 'daily' ? 'arrowD' : 'arrow';
   let html = `<defs><marker id="${mid}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker></defs>`;
-  const elH = id => {
+  const boxOf = id => {
     const el = layerEl().querySelector('.fnode[data-id="' + id + '"]');
-    return el ? el.offsetHeight : 96;
+    return { w: el ? el.offsetWidth : 196, h: el ? el.offsetHeight : 96 };
   };
   c.edges.forEach(e => {
     const a = byId[e.from], b = byId[e.to];
     if(!a || !b) return;
-    const p1 = { x: a.x + 196, y: a.y + elH(e.from) / 2 };
-    const p2 = { x: b.x, y: b.y + elH(e.to) / 2 };
-    const d = edgePath(p1, p2);
+    const s1 = edgeSide(e.fromSide, 'right'), s2 = edgeSide(e.toSide, 'left');
+    const p1 = canvasAnchor(a, s1, boxOf(e.from));
+    const p2 = canvasAnchor(b, s2, boxOf(e.to));
+    const d = edgePath(p1, s1, p2, s2);
     const cls = 'edge' + (e.id===selectedEdgeId ? ' selected' : '') + ((effStatus(a)==='done'||effStatus(b)==='done') ? ' edge-done' : '');
     html += `<path class="${cls}" data-id="${esc(e.id)}" d="${d}" marker-end="url(#${mid})"></path>`;
   });
   svg.innerHTML = html;
 }
 
-function edgePath(p1, p2){
-  const dx = Math.max(40, Math.abs(p2.x - p1.x) / 2);
-  return `M ${p1.x},${p1.y} C ${p1.x + dx},${p1.y} ${p2.x - dx},${p2.y} ${p2.x},${p2.y}`;
+/* ── 连线几何：节点四个边缘的锚点 / 最近边缘判定 / 三次贝塞尔 ── */
+const EDGE_SIDES = ['left','right','top','bottom'];
+function edgeSide(v, dft){ return EDGE_SIDES.indexOf(v) >= 0 ? v : dft; }
+function canvasAnchor(node, side, box){
+  const w = box.w, h = box.h;
+  if(side === 'left')  return { x: node.x,      y: node.y + h/2 };
+  if(side === 'right') return { x: node.x + w,  y: node.y + h/2 };
+  if(side === 'top')   return { x: node.x + w/2, y: node.y };
+  return { x: node.x + w/2, y: node.y + h };
+}
+/* 落点离哪条边最近（按宽高归一化，避免又高又窄的节点总是判到左右） */
+function nearestCanvasSide(node, pt, box){
+  const cx = node.x + box.w/2, cy = node.y + box.h/2;
+  const nx = (pt.x - cx) / Math.max(1, box.w/2);
+  const ny = (pt.y - cy) / Math.max(1, box.h/2);
+  if(Math.abs(nx) >= Math.abs(ny)) return nx >= 0 ? 'right' : 'left';
+  return ny >= 0 ? 'bottom' : 'top';
+}
+/* 从任意边缘出发/到达：控制点朝对应外侧伸出，形成自然的曲线 */
+function edgePath(p1, s1, p2, s2){
+  const dx = Math.max(36, Math.abs(p2.x - p1.x) / 2);
+  const dy = Math.max(36, Math.abs(p2.y - p1.y) / 2);
+  const c1 = s1 === 'right'  ? { x:p1.x + dx, y:p1.y }
+           : s1 === 'left'   ? { x:p1.x - dx, y:p1.y }
+           : s1 === 'bottom' ? { x:p1.x, y:p1.y + dy }
+                             : { x:p1.x, y:p1.y - dy };
+  const c2 = s2 === 'left'   ? { x:p2.x - dx, y:p2.y }
+           : s2 === 'right'  ? { x:p2.x + dx, y:p2.y }
+           : s2 === 'top'    ? { x:p2.x, y:p2.y - dy }
+                             : { x:p2.x, y:p2.y + dy };
+  return `M ${p1.x},${p1.y} C ${c1.x},${c1.y} ${c2.x},${c2.y} ${p2.x},${p2.y}`;
 }
 
 /* ── 画布下方：主流程四模块 / 每日区 / 实现路径自定义设置 ── */
@@ -2363,11 +2739,12 @@ const CAT_KEYS = ['monthly','weekly','daily','core'];
 
 function taskChipHTML(task, used){
   const dl = deadlineInfo(task.deadline, task.dlTime);
+  const rep = repeatValid(task.repeat) ? repeatText(task.repeat) : '';
   return `
   <div class="pool-item${used?' used':''}" data-task-id="${task.id}"${used?'':' draggable="true"'}>
     <div class="pi-body">
       <div class="pi-title">${esc(task.title)}</div>
-      <div class="pi-meta"><span>📅 ${esc(dl.label)}</span>${used?'<span class="pi-used">已在画布</span>':''}</div>
+      <div class="pi-meta"><span>📅 ${esc(dl.label)}</span>${rep ? `<span>🔁 ${esc(rep)}</span>` : ''}${used?'<span class="pi-used">已在画布</span>':''}</div>
     </div>
     <span class="pi-add${used?' used':''}" title="${used?'该任务已在画布中':'点此加入画布'}">${used?'✓':'＋'}</span>
   </div>`;
@@ -2652,13 +3029,16 @@ function attachFlowEvents(){
   [$('#canvas'), $('#canvasDaily')].forEach(canvas => {
     if(!canvas) return;
 
-    /* 滚轮缩放：滚轮直接缩放（不再滚动平移）；Ctrl/⌘+滚轮同样兼容 */
+    /* 滚轮缩放：以鼠标光标位置为基准（光标下的内容点保持不动） */
     canvas.addEventListener('wheel', e => {
       /* 弹窗打开时滚轮只作用于弹窗，不缩放背后的画布 */
       if(document.body.classList.contains('modal-open')) return;
       e.preventDefault();
-      const delta = e.deltaY < 0 ? 0.1 : -0.1;
-      setZoom((flowContainer().scale || 1) + delta);
+      /* deltaMode：0=像素 1=行 2=页，统一换算成像素；指数缩放让触控板的小步长也顺滑 */
+      const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
+      if(!dy) return;
+      const factor = Math.exp(-dy * 0.0012);
+      zoomAt((flowContainer().scale || 1) * factor, e.clientX, e.clientY);
     }, { passive:false });
 
     /* 拖放：模块/卡片 → 画布 */
@@ -2674,8 +3054,9 @@ function attachFlowEvents(){
       if(!taskId && !draftId) return;
       const rect = canvas.getBoundingClientRect();
       const z = flowContainer().scale || 1;
-      const x = Math.max(4, (e.clientX - rect.left) / z - 98);
-      const y = Math.max(4, (e.clientY - rect.top) / z - 20);
+      /* 落点要同时减去滚动偏移，否则缩放/平移后拖进来的节点会跑偏 */
+      const x = Math.max(4, (e.clientX - rect.left + canvas.scrollLeft) / z - 98);
+      const y = Math.max(4, (e.clientY - rect.top + canvas.scrollTop) / z - 20);
       if(draftId){
         const c = flowContainer();
         if(!c.drafts.some(d => d.id === draftId)) return;
@@ -2790,7 +3171,8 @@ function attachFlowEvents(){
       const nEl = e.target.closest('.fnode');
       const src = nEl && findNode(nEl.dataset.id);
       if(!src || effStatus(src) === 'done') return;
-      connect = { from: src.id };
+      const side = edgeSide(e.target.dataset && e.target.dataset.side, 'right');
+      connect = { from: src.id, fromSide: side };
       const svg = layerSvg();
       const g = document.createElementNS('http://www.w3.org/2000/svg','path');
       g.id = 'ghostEdge'; g.setAttribute('class','edge ghost');
@@ -2802,9 +3184,15 @@ function attachFlowEvents(){
       if(!connect) return;
       const src = findNode(connect.from); if(!src) return;
       const el = layerEl().querySelector('.fnode[data-id="' + src.id + '"]');
-      const h = el ? el.offsetHeight : 96;
+      const box = { w: el ? el.offsetWidth : 196, h: el ? el.offsetHeight : 96 };
+      const p1 = canvasAnchor(src, connect.fromSide, box);
+      const pt = toContent(e);
+      /* 预览时按拖动方向猜一个到达边缘，松手后以目标节点/端口为准 */
+      const s2 = Math.abs(pt.x - p1.x) >= Math.abs(pt.y - p1.y)
+        ? (pt.x >= p1.x ? 'left' : 'right')
+        : (pt.y >= p1.y ? 'top' : 'bottom');
       const g = layerEl().querySelector('#ghostEdge'); if(!g) return;
-      g.setAttribute('d', edgePath({ x: src.x + 196, y: src.y + h/2 }, toContent(e)));
+      g.setAttribute('d', edgePath(p1, connect.fromSide, pt, s2));
     }
     function endConnect(e){
       if(!connect) return;
@@ -2817,8 +3205,14 @@ function attachFlowEvents(){
           const c = flowContainer();
           const exists = c.edges.some(x => x.from === connect.from && x.to === toId);
           if(!exists){
+            const toNode = findNode(toId);
+            const portEl = el.closest('.fn-port');
+            const toSide = portEl && portEl.dataset.side
+              ? edgeSide(portEl.dataset.side, 'left')
+              : nearestCanvasSide(toNode, toContent(e), { w: target.offsetWidth || 196, h: target.offsetHeight || 96 });
             pushUndo();
-            c.edges.push({ id: uid(), from: connect.from, to: toId });
+            /* 记录两侧连接边：edges 老数据没有这两个字段，渲染时按 right→left 兜底 */
+            c.edges.push({ id: uid(), from: connect.from, to: toId, fromSide: connect.fromSide, toSide: toSide });
             save(); renderFlowAll();
             toast('已建立先后关联');
           }
@@ -2845,16 +3239,37 @@ function deleteSelectedEdge(){
   toast('已删除连线');
 }
 
-function setZoom(z){
-  z = Math.max(0.3, Math.min(3.0, Math.round(z*100)/100));
-  flowContainer().scale = z;
-  updateLayer(); renderEdges();
+function clampZoom(z){ return Math.max(0.3, Math.min(3.0, Math.round(z*100)/100)); }
+/* 以画布内某个屏幕坐标为基准缩放：缩放前后「该点下的画布内容」保持不动。
+   不给坐标时以画布视口中心为基准（工具栏 ＋/− 用）。 */
+function zoomAt(newZ, clientX, clientY){
+  const c = flowContainer();
+  const z0 = c.scale || 1;
+  const z1 = clampZoom(newZ);
+  if(z1 === z0) return;
+  const canvas = canvasEl();
+  if(!canvas){ c.scale = z1; updateLayer(); renderEdges(); save(); return; }
+  const rect = canvas.getBoundingClientRect();
+  const px = (typeof clientX === 'number' ? clientX : rect.left + canvas.clientWidth / 2) - rect.left;
+  const py = (typeof clientY === 'number' ? clientY : rect.top + canvas.clientHeight / 2) - rect.top;
+  /* 光标下那个内容点在图层坐标系里的位置（缩放前） */
+  const cx = (px + canvas.scrollLeft) / z0;
+  const cy = (py + canvas.scrollTop) / z0;
+  c.scale = z1;
+  updateLayer();
+  /* 缩放后重新滚动，让同一个内容点仍停在同一个屏幕位置 */
+  canvas.scrollLeft = Math.max(0, cx * z1 - px);
+  canvas.scrollTop  = Math.max(0, cy * z1 - py);
+  renderEdges();
   save();
 }
+/* 工具栏缩放：以画布中心为基准 */
+function setZoom(z){ zoomAt(z); }
 function fitView(){
   const canvas = canvasEl();
   const nodes = flowContainer().nodes;
-  setZoom(1);
+  flowContainer().scale = 1;
+  updateLayer();
   if(nodes.length){
     const xs = nodes.map(n=>n.x), ys = nodes.map(n=>n.y);
     const cx = (Math.min.apply(null,xs) + Math.max.apply(null,xs) + 196)/2;
@@ -2864,6 +3279,7 @@ function fitView(){
   }else{
     canvas.scrollLeft = 0; canvas.scrollTop = 0;
   }
+  renderEdges(); save();
   toast('已适应视图');
 }
 
@@ -2886,8 +3302,14 @@ function attachListEvents(){
     if(btn){
       const act = btn.dataset.act;
       if(act === 'done') completeTask(id);
-      else if(act === 'date') openQuickDateModal(id);
+      else if(act === 'date'){
+        /* 重复任务的日期就是它的节奏，直接进编辑弹窗改，避免快捷改期把规则改乱 */
+        const f = findByTask(id);
+        if(f && repeatValid(f.task.repeat)) openTaskModal({ id, title:f.task.title, note:f.task.note, deadline:f.task.deadline, dlTime:f.task.dlTime, list:f.list });
+        else openQuickDateModal(id);
+      }
       else if(act === 'shift') shiftTaskBy(id, 1);
+      else if(act === 'skip') skipRepeatOccurrence(id);
       else if(act === 'edit' || act === 'restore' || act === 'del'){
         const f = findByTask(id); if(!f) return;
         if(act === 'edit') openTaskModal({ id, title:f.task.title, note:f.task.note, deadline:f.task.deadline, dlTime:f.task.dlTime, list:f.list });
@@ -3073,11 +3495,12 @@ function openHelp(){
       <div class="modal-hd"><h3>📖 使用说明</h3><button class="modal-x" data-close>✕</button></div>
       <div class="modal-bd" style="font-size:13px;line-height:1.95">
         <p>📋 <b>列表型任务：</b>默认首页。点「＋」添加任务；点击任务卡片可编辑标题、备注、截止日期与具体时刻；点卡片<b>右侧方框</b>即完成任务（自动归档到「已完成任务」），已完成卡片再点方框可取消完成回到原模块；卡片可拖动到其它模块调整层级。</p>
-        <p>📊 <b>进度条：</b>每张卡片底部有一条进度条，表示「从创建到截止」已用掉的时间比例，越接近 DDL 越满、颜色越红：绿（&gt;7 天）→ 蓝（3–7 天）→ 橙（1–3 天）→ 红（≤1 天）→ 深红闪动（已逾期）；没有截止时间显示灰色「无期限」，已完成显示绿色满格。</p>
+        <p>📊 <b>进度条：</b>每张卡片底部有一条进度条，表示「从创建到截止」已用掉的时间比例，越接近 DDL 越满、颜色越红：绿（&gt;7 天）→ 蓝（3–7 天）→ 橙（1–3 天）→ 红（≤1 天）→ 深红闪动（已逾期）；没有截止时间显示灰色「无期限」，已完成显示绿色满格。重复任务的进度条按<b>「上一次到期 → 这一次到期」</b>这一段周期计算，不会因为创建得早就一直满格。</p>
+        <p>🔁 <b>重复任务：</b>新建/编辑任务时可选「每天 / 每周 / 每月 / 自定义」；每周可以指定星期几（例如每周三），每月可以指定几号，自定义还能设置「每 N 天 / 每 N 周 / 每 N 月」。重复任务只保留<b>一个待办</b>，截止时间永远指向<b>下一次到期</b>：每天 → 今天的截止时刻，过了就指向明天；每周三 → 最近的周三，本周这次没做完算逾期，到下周一自动指向下周三；每月 15 日 → 本月 15 日，到下月 1 日指向下个月。点方框完成一次会自动滚到下一次（不归档、不堆积），卡片上的「跳过」可以手动推后一次。</p>
         <p>🔎 <b>统计即筛选：</b>顶部「今日到期 / 已逾期 / 进行中 / 已完成」以及左侧统计数字都可以点击，弹出对应的任务清单，可直接勾选完成、编辑、删除，或点「到列表里看」跳到列表页。</p>
         <p>🔔 <b>提醒中心：</b>顶栏铃铛显示「今日到期 + 逾期」数量。点开可查看近 24 小时需要关注的任务，并设置提前 1 天 / 2 小时 / 到点提醒、每日摘要时间与提示音；开启「系统通知」后，页面打开或最小化时可在系统通知中心收到提醒。有逾期或今日到期时，页面顶部还会常驻一条提醒条，不会只闪一下就消失。关闭网页后，请点「导出到系统日历 (.ics)」，把任务导入手机 / 电脑日历，由系统负责到点提醒；.ics 不是 Outlook 专用，点「如何导入日历」可看 Windows / iPhone / Android 的导入方法。</p>
         <p>↷ <b>重排：</b>列表标题旁「重排」可批量勾选任务，改到今天 / 明天 / 下周一 / 自定义日期，或整体顺延 +1 / +3 / +7 天；「逾期全部移到今天」一键处理。任务卡上的「顺延」按 1 天挪动；点卡片上的日期徽标可快速改期；编辑弹窗里也有今天 / 明天 / 下周一 / +3 / +7 的快捷日期。</p>
-        <p>🔗 <b>可视化任务流：</b>从下方「月 / 周 / 日 / 核心」模块拖动任务到画布，或点任务右侧「＋」快速加入；拖动任务点右侧蓝色圆点到另一个任务点可连线表示先后关联；点「＋ 添加任务点」创建自由节点；完成任务点会变灰并标注「✓ 已完成」；逾期任务点红色高亮。</p>
+        <p>🔗 <b>可视化任务流：</b>从下方「月 / 周 / 日 / 核心」模块拖动任务到画布，或点任务右侧「＋」快速加入；每个任务点<b>四条边缘各有一个蓝色圆点</b>，从任意一侧拖到另一个任务点都能连线（落在目标节点的哪条边，箭头就从哪条边进入）；点「＋ 添加任务点」创建自由节点；完成任务点会变灰并标注「✓ 已完成」；逾期任务点红色高亮。滚轮以<b>鼠标光标所在位置</b>为基准缩放，光标下的内容不会飘走。</p>
         <p>🛤 <b>实现路径：</b>每个任务点都有「实现路径」按钮——点进去是该任务点<b>专属</b>的下级画布（可无限向下拆分，最多 6 层）。下方「自定义任务设置」填写子任务（名称 / 截止时间 / 备注），生成卡片后拖入画布；子任务全部完成后，上级任务点会自动标记完成。用顶部「面包屑」可随时返回任意层级。</p>
         <p>🌅 <b>每日任务区：</b>独立的每日任务画布，与列表区的「日计划」同步：拖动「日计划」任务编排今天的节奏，或点「＋ 添加今日任务」直接添加；同样支持实现路径与连线。</p>
         <p>💾 <b>数据安全：</b>数据自动保存在本浏览器（localStorage），刷新 / 关闭页面不丢失；建议每周点「导出备份」一次；「备份历史」可回退到 10 分钟前的快照；误操作按 Ctrl+Z 撤销。</p>
