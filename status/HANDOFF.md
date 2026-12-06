@@ -98,6 +98,8 @@ status\           ← 本目录，协作交接文件
 | `TEST\index.html` | 测试版全部代码，结构同上 | ✅ 主要改这里 |
 | `TEST\CHANGELOG.md` | 待发布版本的日志草稿 | ✅ |
 | `TEST\VERSION.txt` | 待发布版本号（当前 `1.7.0`） | ✅ |
+| `TEST\check.ps1` / `check.cmd` | **基线自检**（2026-12-06 新增）：正式版未手改 + BUILD 唯一 + 两版差异来源。只读，退出码 0/1。开工前、发布前跑 | ✅ |
+| `TEST\status.ps1` / `status.cmd` | **状态快照**（2026-12-06 新增）：输出可粘贴到 `STATE.md`「硬状态」的 markdown；`-Compact` 是两行摘要（`run.cmd` 尾部自动调用） | ✅ |
 | `TEST\promote.ps1` | 备份正式版 → 复制测试版 → 换 BUILD/版本 → 合并日志 → 校验失败自动恢复 | 谨慎 |
 | `TEST\rollback.ps1` | 取 archive 最新 `prod-*.html`，先备份当前正式版再恢复 | 谨慎 |
 | `TEST\README.md` | 测试环境使用说明（含 8 步发布流程） | ✅ |
@@ -139,10 +141,17 @@ $edge = 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
 17. **重复任务的 `deadline` 不是固定 DDL，而是「当前这次到期」**：`renderAll()` 每次先跑 `syncRepeats()` 自动把翻过去的周期补到当前周期。写测试或排查时别直接读种子 localStorage（读到的是种子里的旧日期），要用 `waitState` 轮询。另外 `advanceRepeatTask(task, now, force)` 的第三参 `force=true` 才是「至少往前推一次」——完成/跳过必须传 true，否则一种情况会踩坑：今天 21:30 到期的每日任务在 10:00 点完成，`ms <= now` 为假、循环一次都不走，完成等于没完成（踩过，第一版就是这样）。
 18. **画布连线的 `fromSide`/`toSide` 是 v1.7.0 新增字段**：旧边没有这两个字段时按 `right → left` 兜底，不要写 `e.fromSide || 'right'` 之外的假设。改连线几何（`edgePath` / `canvasAnchor` / `nearestCanvasSide`）时别忘了拖拽预览 `updateGhost` 也用同一套锚点，否则预览和松手后的线对不上。
 19. **光标锚定缩放依赖「改 scale → 立刻重设 scrollLeft/Top」**：所以 `.zoom-layer` **不能加 `transform` 过渡**，加了之后滚动补偿按最终比例算，动画期间光标下的内容会飘。Edge 实测 `canvas-wrap.scrollWidth` 已经把 transform 之后的视觉溢出算进滚动区，不需要额外包 sizer；但放大后滚动位置会被 clamp，靠近画布边缘时锚点有 1–2px 误差是正常的。
+20. **PowerShell 5.1 里 `$ErrorActionPreference='Stop'` + native 命令写 stderr = 抛 `NativeCommandError` 并终止脚本**，哪怕只是 git 的 CRLF 警告。`check.ps1` / `status.ps1` 的 `Get-Git` 因此会在函数内临时把 EAP 降成 `Continue`。**写新的 git 调用时别照抄 `& git ... 2>$null` 就以为安全**——同样的写法在 sandbox 里已经让脚本整体崩过一次。
+21. **「两版差异 N 行」要用按行位置比对，不能用 `Compare-Object` 的条数**：`Compare-Object` 对一行改动记两条（改前 + 改后），干净的基线会数成 4。`check.ps1` / `status.ps1` 里都是逐行 `-cne` 比对得到 2，和文档口径一致。
+22. **`.ps1` 必须存成 UTF-8 带 BOM**（`EF BB BF`），`.cmd` 必须纯 ASCII 且无 BOM。编辑器改完 `.ps1` 常把 BOM 丢掉，中文输出就会变乱码；`check.ps1` / `status.ps1` 都是这个规矩。
 
 ## 下一步（第一个动作写到能直接执行的程度）
 
-**第一步（现在就能跑，确认基线没变）：**
+**第一步（每次开工，2 秒）：双击 `TEST\check.cmd`。**
+
+它一次性检查「正式版没被手改 / BUILD 声明唯一 / 两版差几行差在哪」，输出结论 + 退出码（0 正常、1 有问题）。有问题它会直接告诉你怎么撤销。
+
+要手工核对时的等价命令：
 
 ```powershell
 $w='E:\personal_workspace'
@@ -156,11 +165,13 @@ Get-Content "$w\TEST\VERSION.txt"
 **第二步（需要用户回答，不能自己替他选）：**
 下一个功能做哪个？候选与前置条件见 §未完成第 2–3 项（重复任务已完成，课程表可以直接开始）。用户没定之前**不要动代码**。
 
-**第三步（用户点头后）：** 从 `未完成` 第 2 项起，或按用户指定功能，先改 `TEST\index.html`，再按 `TEST\README.md` 的 8 步走。
+**第三步（用户点头后）：** 从 `未完成` 第 2 项起，或按用户指定功能，先改 `TEST\index.html`，再按 `TEST\README.md` 的流程走。
+新功能的验收标准**先写成中文的三条**，再翻成 `TEST\e2e\specs\` 里的断言（下一组编号是 `13-xxx.js`），最后才写实现。
 
 **第四步（每次改完、发布之前，强制）：** 双击 `TEST\e2e\run.cmd`，59 项必须全绿才允许发布。红了先看是哪一组、哪条断言，不要"应该没问题"就硬发。改了行为导致断言过期，要同步改断言并说明理由。
+跑完它会自动打印两行快照（版本/大小/行数/两版差异/archive 数/测试数/HEAD/工作区），**收工更新 `STATE.md` 时直接抄这两行**，不要再手敲数字（手敲已经错过 5 次）。
 
-**第五步（每次收工）：** 提交并推送。
+**第五步（每次收工）：** 先双击 `TEST\status.cmd` 生成 `STATE.md` 的「硬状态」表，再提交并推送。
 
 ```powershell
 cd E:\personal_workspace

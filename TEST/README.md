@@ -1,10 +1,10 @@
-﻿# TEST · 测试环境使用说明
+# TEST · 测试环境使用说明
 
 这个目录是「个人计划安排工作台」的测试环境。正式版在上级目录的 `index.html`。
 
 ## 一句话流程
 
-> **只改 `TEST/index.html` → 打开它测试 → 双击 `promote.cmd` 发布 → 出问题双击 `rollback.cmd` 回滚。**
+> **开工前双击 `check.cmd` 自检 → 只改 `TEST/index.html` → 跑 `e2e\run.cmd` 59 项全绿 → 双击 `promote.cmd` 发布 → 出问题双击 `rollback.cmd` 回滚。**
 
 正式版 `E:\personal_workspace\index.html` 不要再手改，它由发布脚本写入。
 
@@ -20,9 +20,12 @@ E:\personal_workspace\
 │  ├─ index.html               ← 当前测试版（固定入口）
 │  ├─ CHANGELOG.md             ← 待发布版本的更新日志
 │  ├─ VERSION.txt              ← 待发布版本号，如 1.7.0
+│  ├─ check.cmd / check.ps1    ← 基线自检（开工前跑）
+│  ├─ status.cmd / status.ps1  ← 状态快照（收工更新 STATE.md 时跑）
 │  ├─ promote.cmd / promote.ps1   ← 一键发布
 │  ├─ rollback.cmd / rollback.ps1 ← 一键回滚
 │  ├─ README.md                ← 本文件
+│  ├─ e2e\                     ← 回归测试（59 项）
 │  └─ archive\                 ← 每次发布前的正式版 + 日志备份
 └─ backups\                    ← 旧版导出的 JSON 数据备份
 ```
@@ -106,7 +109,29 @@ E:\personal_workspace\
 
 ---
 
-## 六、自动化回归测试
+## 六、开工前自检与状态快照（2026-12-06 新增）
+
+两个只读脚本，都不修改任何文件。
+
+| 脚本 | 作用 | 何时用 |
+|---|---|---|
+| `TEST\check.cmd` | **基线自检**：确认正式版没被手改、测试版就位、版本标记正确。约 2 秒，退出码 0 = 正常 / 1 = 有问题 | **每次开工前**，以及发布前 |
+| `TEST\status.cmd` | **状态快照**：输出一段 markdown，可直接粘贴到 `status\STATE.md` 的「硬状态」表（版本、大小、行数、两版差异、archive 分类计数、回归测试组数/项数、HEAD、工作区） | 每次收工更新 `STATE.md` 时 |
+
+`check.cmd` 判定的是三件事：
+
+1. **正式版 `BUILD='prod'`、测试版 `BUILD='test'`，且各只出现 1 处**（`promote.ps1` 要求唯一，多一处直接拒发）。
+2. **两版差几行、差在哪**——只差 `BUILD` / `BUILD_VERSION` 两行 = 基线干净；测试版多出来的行 = 未发布改动（正常）。
+3. **正式版有没有被手改**：正式版相对上次提交有改动、两版差异又不止版本标记、而且内容不等于 `archive\` 里任何一份快照 → 判为「疑似手改」，退出码 1，并给出撤销命令。
+   正常回滚到某份 archive 快照会被识别为「回滚态」并放行（含 v1.3 那种还没有 `BUILD` 常量的老快照）。
+
+> 这条检查是回归测试补不上的：59 项跑的是测试版，即使有人手改了正式版也照样全绿。
+
+`TEST\e2e\run.cmd` 跑完 59 项后会自动追加两行 `status.ps1 -Compact` 输出，所以「跑测试」和「看最新数字」是同一个动作。
+
+---
+
+## 七、自动化回归测试
 
 改完 `TEST\index.html` 之后，**发布前必须跑一遍**：双击 `TEST\e2e\run.cmd`。
 
@@ -115,12 +140,13 @@ E:\personal_workspace\
 - 测试用 Playwright 新建的独立浏览器配置，**不会碰你日常 Edge 里的任务数据**。
 - 不需要下载浏览器内核，直接驱动系统已装的 Edge。
 - 覆盖清单、未覆盖项、加用例的写法：见 `TEST\e2e\README.md`。
+- 跑完会自动打印当前版本/大小/差异行数/测试项数，不用再手敲数字。
 
 > 改了功能导致某条断言过期时，要同步改断言并在 `CHANGELOG.md` 里说明原因；**不要为了让测试变绿而删断言**。
 
 ---
 
-## 七、注意事项
+## 八、注意事项
 
 - **不要直接改正式版**；正式版只由 `promote.ps1` 写入。
 - 测试版的 `BUILD` 永远是 `'test'`；发布脚本只改目标文件，不改 `TEST/index.html`。

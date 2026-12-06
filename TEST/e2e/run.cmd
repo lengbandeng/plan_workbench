@@ -14,4 +14,12 @@ if not defined NODE (
 )
 
 "%NODE%" "%~dp0run.js" %*
-exit /b %ERRORLEVEL%
+set "RC=%ERRORLEVEL%"
+
+rem Print the current versions / sizes / diff / counts so nobody has to type them by hand.
+if exist "%~dp0..\status.ps1" (
+  echo.
+  powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0..\status.ps1" -Compact
+)
+
+exit /b %RC%
