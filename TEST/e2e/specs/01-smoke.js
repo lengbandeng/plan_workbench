@@ -1,7 +1,11 @@
 'use strict';
+const fs = require('fs');
 const app = require('../lib/app');
 const { ok, eq, includes } = require('../lib/harness');
 const browser = require('../lib/browser');
+
+/* 版本号从被测文件里读，避免每次发版都要手改断言 */
+const TEST_VER = (/const BUILD_VERSION = '([^']*)';/.exec(fs.readFileSync(app.TEST_APP, 'utf8')) || [])[1];
 
 module.exports = {
   group: '01 · 冒烟：页面能起来且没变质',
@@ -13,7 +17,7 @@ module.exports = {
         try {
           eq(await t.page.title(), '[TEST] 计划表', '页面标题');
           includes(await t.page.evaluate(() => document.body.className), 'is-test', 'body 应带 is-test 类');
-          eq((await t.page.locator('#verLine').textContent()).trim(), 'v1.5.0-dev · 测试版（数据独立）', '页脚版本');
+          eq((await t.page.locator('#verLine').textContent()).trim(), `v${TEST_VER} · 测试版（数据独立）`, '页脚版本应与 BUILD_VERSION 一致');
           const pageErrors = t.errors.filter(e => e.startsWith('pageerror:'));
           ok(pageErrors.length === 0, '存在 JS 运行时错误：\n' + pageErrors.join('\n'));
         } finally { await t.close(); }

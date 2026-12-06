@@ -19,7 +19,7 @@ E:\personal_workspace\
 ├─ TEST\
 │  ├─ index.html               ← 当前测试版（固定入口）
 │  ├─ CHANGELOG.md             ← 待发布版本的更新日志
-│  ├─ VERSION.txt              ← 待发布版本号，如 1.5.0
+│  ├─ VERSION.txt              ← 待发布版本号，如 1.6.0
 │  ├─ promote.cmd / promote.ps1   ← 一键发布
 │  ├─ rollback.cmd / rollback.ps1 ← 一键回滚
 │  ├─ README.md                ← 本文件
@@ -40,8 +40,8 @@ E:\personal_workspace\
 
 - 在测试版里加任务、改期、点完成，**不会影响正式版**；
 - 发布只复制代码，**不复制测试数据**；
-- 测试版顶部有橙色「TEST 测试版」角标、页脚显示 `v1.5.0-dev · 测试版`，避免打开错文件；
-- 正式版没有角标，页脚显示 `v1.5.0 · 正式版`。
+- 测试版顶部有橙色「TEST 测试版」角标、页脚显示 `v1.6.0-dev · 测试版`，避免打开错文件；
+- 正式版没有角标，页脚显示 `v1.6.0 · 正式版`。
 
 测试版里点顶部「TEST 测试版」角标，会打开「测试工具」：
 
@@ -58,12 +58,12 @@ E:\personal_workspace\
    - 顶部有橙色「TEST 测试版」；
    - 页脚是 `vX.Y.Z-dev · 测试版`；
    - 任务数据是测试数据（和正式版不同）。
-3. 改完功能后，把本次改动写进 `TEST/CHANGELOG.md`，并把 `TEST/VERSION.txt` 改成新版本号（例如 `1.5.0`），同时把 `TEST/index.html` 里的 `BUILD_VERSION` 改成 `1.5.0-dev`。
+3. 改完功能后，把本次改动写进 `TEST/CHANGELOG.md`，并把 `TEST/VERSION.txt` 改成新版本号（例如 `1.6.0`），同时把 `TEST/index.html` 里的 `BUILD_VERSION` 改成 `1.6.0-dev`。
 4. 测完确认无问题，双击 `TEST/promote.cmd`，输入 `Y`。
 5. 打开 `E:\personal_workspace\index.html`，确认：
    - 标题是 `计划表`（没有 `[TEST]`）；
    - 没有橙色角标；
-   - 页脚是 `v1.5.0 · 正式版`；
+   - 页脚是 `v1.6.0 · 正式版`；
    - 原来的任务数据还在。
 6. 如果发布后发现问题：双击 `TEST/rollback.cmd`，输入 `Y`，恢复上一份正式版。
 
@@ -95,12 +95,12 @@ E:\personal_workspace\
 
 | 步骤 | 操作 | 预期 |
 |---|---|---|
-| 1 | 双击 `TEST/index.html` | 标题 `[TEST] 计划表`，橙色角标，页脚 `v1.5.0-dev · 测试版` |
+| 1 | 双击 `TEST/index.html` | 标题 `[TEST] 计划表`，橙色角标，页脚 `v1.6.0-dev · 测试版` |
 | 2 | 点橙色角标 → 载入正式数据快照 | 测试环境出现和正式版一样的任务；正式版不变 |
 | 3 | 在测试版里改一个任务标题 | 只改到测试环境 |
 | 4 | 双击正式版 `index.html` | 没有角标，标题没变，任务标题也没变 |
-| 5 | 双击 `TEST/promote.cmd` → 输入 `Y` | 提示已发布 v1.5.0，生成 archive 备份 |
-| 6 | 再打开正式版 | 页脚 `v1.5.0 · 正式版`，无角标；任务数据仍是原来的 |
+| 5 | 双击 `TEST/promote.cmd` → 输入 `Y` | 提示已发布 v1.6.0，生成 archive 备份 |
+| 6 | 再打开正式版 | 页脚 `v1.6.0 · 正式版`，无角标；任务数据仍是原来的 |
 | 7 | 双击 `TEST/rollback.cmd` → 输入 `Y` | 正式版回到发布前 |
 | 8 | 再次双击 `promote.cmd` → `Y` | 回到最新正式版，演练结束 |
 
@@ -110,7 +110,7 @@ E:\personal_workspace\
 
 改完 `TEST\index.html` 之后，**发布前必须跑一遍**：双击 `TEST\e2e\run.cmd`。
 
-- 9 组 44 项，约 27 秒；全绿才算通过（退出码 0 = 通过，1 = 有失败）。
+- 10 组 47 项，约 30 秒；全绿才算通过（退出码 0 = 通过，1 = 有失败）。
 - 只跑某一组：`run.cmd --only=06`（按编号或关键字过滤）。
 - 测试用 Playwright 新建的独立浏览器配置，**不会碰你日常 Edge 里的任务数据**。
 - 不需要下载浏览器内核，直接驱动系统已装的 Edge。

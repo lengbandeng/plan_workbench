@@ -72,7 +72,18 @@ function buildState(opt) {
   }
   if (opt.settings) st.settings = opt.settings;
   if (opt.reminderLog) st.reminderLog = opt.reminderLog;
+  /* 画布节点种子：opt.flow / opt.dailyFlow = { nodes:[…], edges:[…], scale } */
+  if (opt.flow) st.flow = seedFlow(opt.flow);
+  if (opt.dailyFlow) st.dailyFlow = seedFlow(opt.dailyFlow);
   return st;
+}
+
+function seedFlow(f) {
+  const c = JSON.parse(JSON.stringify(f));
+  c.nodes = Array.isArray(c.nodes) ? c.nodes : [];
+  c.edges = Array.isArray(c.edges) ? c.edges : [];
+  c.scale = typeof c.scale === 'number' ? c.scale : 1;
+  return c;
 }
 
 function seedInit(arg) {

@@ -1,7 +1,11 @@
 'use strict';
+const fs = require('fs');
 const app = require('../lib/app');
 const { ok, eq, includes, notIncludes } = require('../lib/harness');
 const browser = require('../lib/browser');
+
+/* 版本号从正式版文件里读，避免每次发版都要手改断言 */
+const PROD_VER = (/const BUILD_VERSION = '([^']*)';/.exec(fs.readFileSync(app.PROD_APP, 'utf8')) || [])[1];
 
 module.exports = {
   group: '08 · 双轨隔离：数据 key 不串',
@@ -78,7 +82,7 @@ module.exports = {
         try {
           eq(await t.page.title(), '计划表', '正式版标题不应带 [TEST]');
           notIncludes(await t.page.evaluate(() => document.body.className), 'is-test', '正式版不应带 is-test 类');
-          eq((await t.page.locator('#verLine').textContent()).trim(), 'v1.5.0 · 正式版', '正式版页脚');
+          eq((await t.page.locator('#verLine').textContent()).trim(), `v${PROD_VER} · 正式版`, '正式版页脚');
           includes(await t.page.locator('#modules').textContent(), '正式版任务', '应读到正式数据');
         } finally { await t.close(); }
       }
