@@ -4,7 +4,7 @@
 
 ## 一句话流程
 
-> **开工前双击 `check.cmd` 自检 → 只改 `TEST/index.html` → 跑 `e2e\run.cmd` 62 项全绿 → 双击 `promote.cmd` 发布 → 出问题双击 `rollback.cmd` 回滚。**
+> **开工前双击 `check.cmd` 自检 → 只改 `TEST/index.html` → 跑 `e2e\run.cmd` 65 项全绿 → 双击 `promote.cmd` 发布 → 出问题双击 `rollback.cmd` 回滚。**
 
 正式版 `E:\personal_workspace\index.html` 不要再手改，它由发布脚本写入。
 
@@ -19,14 +19,14 @@ E:\personal_workspace\
 ├─ TEST\
 │  ├─ index.html               ← 当前测试版（固定入口）
 │  ├─ CHANGELOG.md             ← 待发布版本的更新日志
-│  ├─ VERSION.txt              ← 待发布版本号，如 1.7.0
+│  ├─ VERSION.txt              ← 待发布版本号，如 1.8.0
 │  ├─ check.cmd / check.ps1    ← 基线自检 + 文档对账（开工前跑）
 │  ├─ status.cmd / status.ps1  ← 状态快照（收工更新 STATE.md 时跑）
 │  ├─ sections.cmd / sections.ps1 ← 分区索引（测试红了定位用）
 │  ├─ promote.cmd / promote.ps1   ← 一键发布
 │  ├─ rollback.cmd / rollback.ps1 ← 一键回滚
 │  ├─ README.md                ← 本文件
-│  ├─ e2e\                     ← 回归测试（62 项）
+│  ├─ e2e\                     ← 回归测试（65 项）
 │  └─ archive\                 ← 每次发布前的正式版 + 日志备份
 └─ backups\                    ← 旧版导出的 JSON 数据备份
 ```
@@ -44,8 +44,8 @@ E:\personal_workspace\
 
 - 在测试版里加任务、改期、点完成，**不会影响正式版**；
 - 发布只复制代码，**不复制测试数据**；
-- 测试版顶部有橙色「TEST 测试版」角标、页脚显示 `v1.7.0-dev · 测试版`，避免打开错文件；
-- 正式版没有角标，页脚显示 `v1.7.0 · 正式版`。
+- 测试版顶部有橙色「TEST 测试版」角标、页脚显示 `v1.8.0-dev · 测试版`，避免打开错文件；
+- 正式版没有角标，页脚显示 `v1.8.0 · 正式版`。
 
 测试版里点顶部「TEST 测试版」角标，会打开「测试工具」：
 
@@ -64,12 +64,12 @@ E:\personal_workspace\
    - 顶部有橙色「TEST 测试版」；
    - 页脚是 `vX.Y.Z-dev · 测试版`；
    - 任务数据是测试数据（和正式版不同）。
-3. 改完功能后，把本次改动写进 `TEST/CHANGELOG.md`，并把 `TEST/VERSION.txt` 改成新版本号（例如 `1.7.0`），同时把 `TEST/index.html` 里的 `BUILD_VERSION` 改成 `1.7.0-dev`。
+3. 改完功能后，把本次改动写进 `TEST/CHANGELOG.md`，并把 `TEST/VERSION.txt` 改成新版本号（例如 `1.8.0`），同时把 `TEST/index.html` 里的 `BUILD_VERSION` 改成 `1.8.0-dev`。
 4. 测完确认无问题，双击 `TEST/promote.cmd`，输入 `Y`。
 5. 打开 `E:\personal_workspace\index.html`，确认：
    - 标题是 `计划表`（没有 `[TEST]`）；
    - 没有橙色角标；
-   - 页脚是 `v1.7.0 · 正式版`；
+   - 页脚是 `v1.8.0 · 正式版`；
    - 原来的任务数据还在。
 6. 如果发布后发现问题：双击 `TEST/rollback.cmd`，输入 `Y`，恢复上一份正式版。
 
@@ -101,12 +101,12 @@ E:\personal_workspace\
 
 | 步骤 | 操作 | 预期 |
 |---|---|---|
-| 1 | 双击 `TEST/index.html` | 标题 `[TEST] 计划表`，橙色角标，页脚 `v1.7.0-dev · 测试版` |
+| 1 | 双击 `TEST/index.html` | 标题 `[TEST] 计划表`，橙色角标，页脚 `v1.8.0-dev · 测试版` |
 | 2 | 点橙色角标 → 载入正式数据快照 | 测试环境出现和正式版一样的任务；正式版不变 |
 | 3 | 在测试版里改一个任务标题 | 只改到测试环境 |
 | 4 | 双击正式版 `index.html` | 没有角标，标题没变，任务标题也没变 |
-| 5 | 双击 `TEST/promote.cmd` → 输入 `Y` | 提示已发布 v1.7.0，生成 archive 备份 |
-| 6 | 再打开正式版 | 页脚 `v1.7.0 · 正式版`，无角标；任务数据仍是原来的 |
+| 5 | 双击 `TEST/promote.cmd` → 输入 `Y` | 提示已发布 v1.8.0，生成 archive 备份 |
+| 6 | 再打开正式版 | 页脚 `v1.8.0 · 正式版`，无角标；任务数据仍是原来的 |
 | 7 | 双击 `TEST/rollback.cmd` → 输入 `Y` | 正式版回到发布前 |
 | 8 | 再次双击 `promote.cmd` → `Y` | 回到最新正式版，演练结束 |
 
@@ -133,9 +133,9 @@ E:\personal_workspace\
 3. **正式版有没有被手改**：正式版相对上次提交有改动、两版差异又不止版本标记、而且内容不等于 `archive\` 里任何一份快照 → 判为「疑似手改」，退出码 1，并给出撤销命令。
    正常回滚到某份 archive 快照会被识别为「回滚态」并放行（含 v1.3 那种还没有 `BUILD` 常量的老快照）。
 
-> 这条检查是回归测试补不上的：62 项跑的是测试版，即使有人手改了正式版也照样全绿。
+> 这条检查是回归测试补不上的：65 项跑的是测试版，即使有人手改了正式版也照样全绿。
 
-`TEST\e2e\run.cmd` 跑完 62 项后会自动追加两行 `status.ps1 -Compact` 输出，所以「跑测试」和「看最新数字」是同一个动作。
+`TEST\e2e\run.cmd` 跑完 65 项后会自动追加两行 `status.ps1 -Compact` 输出，所以「跑测试」和「看最新数字」是同一个动作。
 
 ---
 
@@ -143,7 +143,7 @@ E:\personal_workspace\
 
 改完 `TEST\index.html` 之后，**发布前必须跑一遍**：双击 `TEST\e2e\run.cmd`。
 
-- 13 组 62 项，约 45 秒；全绿才算通过（退出码 0 = 通过，1 = 有失败）。
+- 14 组 65 项，约 50 秒；全绿才算通过（退出码 0 = 通过，1 = 有失败）。
 - 只跑某一组：`run.cmd --only=06`（按编号或关键字过滤）。
 - 测试用 Playwright 新建的独立浏览器配置，**不会碰你日常 Edge 里的任务数据**。
 - 不需要下载浏览器内核，直接驱动系统已装的 Edge。
