@@ -181,7 +181,35 @@ if($null -ne $dirtyAdded){
   }
 }
 
-# ── 4. 输出 ────────────────────────────────────────────────
+# ── 4. 文档对账：STATE.md 里的自指字段 ───────────────────
+# 「HEAD」写在被提交的文件里永远差一次提交（提交动作本身会改 HEAD），
+# 所以 STATE.md 只记「代码基线」= 最后一次改动 index.html 的提交，它在提交前后都不变。
+# 这里只报不修：该由 TEST\status.cmd 生成，不该手敲。
+$stateFile = Join-Path $Root 'status\STATE.md'
+if($inRepo -and (Test-Path -LiteralPath $stateFile)){
+  $stateText = Read-Utf8 $stateFile
+  $cbRaw = Get-Git @('log', '-1', '--format=%h', '--', 'index.html')
+  $actualBase = ''
+  if($cbRaw){ $actualBase = ("$cbRaw").Trim() }
+  if($actualBase -ne ''){
+    $bm = [regex]::Match($stateText, '\|\s*代码基线\s*\|\s*`([0-9a-fA-F]{7,40})`')
+    if(-not $bm.Success){
+      Add-Issue 'WARN' 'STATE.md 里没有可解析的「代码基线」行 → 跑 TEST\status.cmd，把「硬状态」表整段贴回去'
+    } elseif($bm.Groups[1].Value -ne $actualBase){
+      Add-Issue 'WARN' ('STATE.md 记的代码基线 ' + $bm.Groups[1].Value + ' ≠ 实际的 ' + $actualBase + ' → 跑 TEST\status.cmd 取新值')
+    }
+  }
+  $tm = [regex]::Match($stateText, '\*\*最后更新\*\*：\s*(\d{4}-\d{2}-\d{2} \d{2}:\d{2})')
+  if($tm.Success){
+    $parsed = [datetime]::MinValue
+    $ok = [datetime]::TryParseExact($tm.Groups[1].Value, 'yyyy-MM-dd HH:mm', [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::None, [ref]$parsed)
+    if($ok -and $parsed -gt (Get-Date).AddMinutes(2)){
+      Add-Issue 'WARN' ('STATE.md「最后更新」写成了 ' + $tm.Groups[1].Value + '，晚于当前时间 → 手写错值，改成本次核对时刻')
+    }
+  }
+}
+
+# ── 5. 输出 ────────────────────────────────────────────────
 $bar = '=' * 64
 Write-Host ''
 Write-Host $bar -ForegroundColor DarkGray
@@ -221,10 +249,13 @@ if($errors.Count -gt 0){
   Write-Host ''
   exit 1
 }
-if($cleanBaseline){
-  Write-Host '  结论：基线正常，没有未发布的改动。可以开始改 TEST\index.html。' -ForegroundColor Green
+$verdict = '基线正常，没有未发布的改动。可以开始改 TEST\index.html。'
+if(-not $cleanBaseline){ $verdict = ('基线正常，当前有 ' + $testOnlyOther.Count + ' 行未发布的改动（在测试版里）。') }
+if($warns.Count -gt 0){ $verdict = $verdict + '（另有 ' + $warns.Count + ' 条[注意]需要处理，见上）' }
+if($warns.Count -gt 0){
+  Write-Host ('  结论：' + $verdict) -ForegroundColor Yellow
 } else {
-  Write-Host ('  结论：基线正常，当前有 ' + $testOnlyOther.Count + ' 行未发布的改动（在测试版里）。') -ForegroundColor Green
+  Write-Host ('  结论：' + $verdict) -ForegroundColor Green
 }
 Write-Host ''
 exit 0

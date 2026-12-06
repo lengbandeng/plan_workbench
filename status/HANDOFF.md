@@ -98,8 +98,9 @@ status\           ← 本目录，协作交接文件
 | `TEST\index.html` | 测试版全部代码，结构同上 | ✅ 主要改这里 |
 | `TEST\CHANGELOG.md` | 待发布版本的日志草稿 | ✅ |
 | `TEST\VERSION.txt` | 待发布版本号（当前 `1.7.0`） | ✅ |
-| `TEST\check.ps1` / `check.cmd` | **基线自检**（2026-12-06 新增）：正式版未手改 + BUILD 唯一 + 两版差异来源。只读，退出码 0/1。开工前、发布前跑 | ✅ |
-| `TEST\status.ps1` / `status.cmd` | **状态快照**（2026-12-06 新增）：输出可粘贴到 `STATE.md`「硬状态」的 markdown；`-Compact` 是两行摘要（`run.cmd` 尾部自动调用） | ✅ |
+| `TEST\check.ps1` / `check.cmd` | **基线自检 + 文档对账**（2026-12-06 新增，同日加对账）：正式版未手改 + BUILD 唯一 + 两版差异来源 + `STATE.md` 的「代码基线」是否过期、「最后更新」是否落在未来。只读，退出码 0/1。开工前、发布前跑 | ✅ |
+| `TEST\status.ps1` / `status.cmd` | **状态快照**（2026-12-06 新增）：输出可粘贴到 `STATE.md`「硬状态」的 markdown；`-Compact` 是两行摘要（`run.cmd` 尾部自动调用）。记「代码基线」，**不记 HEAD**（见坑 23 / D-21） | ✅ |
+| `TEST\sections.ps1` / `sections.cmd` | **分区索引**（2026-12-06 新增）：把 `index.html` 的 23 个 `/* ── 名称 ── */` 锚点导成「行号区间 / 行数」，按 CSS / HTML / JS 切块。用途：e2e 某组红了先定位到区，只看那一区的 diff。只读 | ✅ |
 | `TEST\promote.ps1` | 备份正式版 → 复制测试版 → 换 BUILD/版本 → 合并日志 → 校验失败自动恢复 | 谨慎 |
 | `TEST\rollback.ps1` | 取 archive 最新 `prod-*.html`，先备份当前正式版再恢复 | 谨慎 |
 | `TEST\README.md` | 测试环境使用说明（含 8 步发布流程） | ✅ |
@@ -143,7 +144,13 @@ $edge = 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
 19. **光标锚定缩放依赖「改 scale → 立刻重设 scrollLeft/Top」**：所以 `.zoom-layer` **不能加 `transform` 过渡**，加了之后滚动补偿按最终比例算，动画期间光标下的内容会飘。Edge 实测 `canvas-wrap.scrollWidth` 已经把 transform 之后的视觉溢出算进滚动区，不需要额外包 sizer；但放大后滚动位置会被 clamp，靠近画布边缘时锚点有 1–2px 误差是正常的。
 20. **PowerShell 5.1 里 `$ErrorActionPreference='Stop'` + native 命令写 stderr = 抛 `NativeCommandError` 并终止脚本**，哪怕只是 git 的 CRLF 警告。`check.ps1` / `status.ps1` 的 `Get-Git` 因此会在函数内临时把 EAP 降成 `Continue`。**写新的 git 调用时别照抄 `& git ... 2>$null` 就以为安全**——同样的写法在 sandbox 里已经让脚本整体崩过一次。
 21. **「两版差异 N 行」要用按行位置比对，不能用 `Compare-Object` 的条数**：`Compare-Object` 对一行改动记两条（改前 + 改后），干净的基线会数成 4。`check.ps1` / `status.ps1` 里都是逐行 `-cne` 比对得到 2，和文档口径一致。
-22. **`.ps1` 必须存成 UTF-8 带 BOM**（`EF BB BF`），`.cmd` 必须纯 ASCII 且无 BOM。编辑器改完 `.ps1` 常把 BOM 丢掉，中文输出就会变乱码；`check.ps1` / `status.ps1` 都是这个规矩。
+22. **`.ps1` 必须存成 UTF-8 带 BOM**（`EF BB BF`），`.cmd` 必须纯 ASCII 且无 BOM。编辑器改完 `.ps1` 常把 BOM 丢掉，中文输出就会变乱码；`check.ps1` / `status.ps1` / `sections.ps1` 都是这个规矩。
+
+23. **「把 HEAD 写进文档」是结构性错误，不是手滑**（2026-12-06 两次踩中）。提交动作本身会改变 HEAD，所以任何被提交的文件记自己的提交号，必然「写完就过期」：11:41 记 `977220c` 时它确实是 HEAD，但那次提交产生 `786e571`；11:46 再提交，`7860dfb` 又成了 HEAD。**两次都写对了，两次都立刻错**。改法不是"记得再改一次"，而是换字段：记「代码基线」= `git log -1 -- index.html`（提交文档前后不变）。同理，工作区是否干净、「当前时刻」也不进 `STATE.md`。判据已经进 `check.ps1`，不符会报 `[注意]`。见 D-21。
+
+24. **统计代码区段必须按 `<style>` / `<script>` 切块**。`sections.ps1` 第一版直接取「相邻锚点之间」的范围，把 CSS 的「重复任务设置」算成 466 行（真实 61 行），因为它跨过了 `</style>`（L697）和 `<script>`（L839）——给的是错误的"改动波及面"，比不统计更糟。现在按三块分别切分，未命名区段也会列出来。
+
+25. **`.ps1` 里做中文字符串替换，别用长片段做锚点**。我这次用 `' · 回归测试 ' + $testText ...` 当锚点，实际文件是 `' 个 · 回归测试 '`，差一个字就 0 命中。要么按行号定位后整行替换，要么用 ASCII 片段（如 `· HEAD ' + $headShort`）做锚点，并在替换后断言命中次数。
 
 ## 下一步（第一个动作写到能直接执行的程度）
 
@@ -167,11 +174,12 @@ Get-Content "$w\TEST\VERSION.txt"
 
 **第三步（用户点头后）：** 从 `未完成` 第 2 项起，或按用户指定功能，先改 `TEST\index.html`，再按 `TEST\README.md` 的流程走。
 新功能的验收标准**先写成中文的三条**，再翻成 `TEST\e2e\specs\` 里的断言（下一组编号是 `13-xxx.js`），最后才写实现。
+**一轮只做一个功能，做完就发、就提交**（D-21）。不要攒着两个功能一起发——攒了以后红了就分不清是哪件事引起的。
 
-**第四步（每次改完、发布之前，强制）：** 双击 `TEST\e2e\run.cmd`，59 项必须全绿才允许发布。红了先看是哪一组、哪条断言，不要"应该没问题"就硬发。改了行为导致断言过期，要同步改断言并说明理由。
+**第四步（每次改完、发布之前，强制）：** 双击 `TEST\e2e\run.cmd`，59 项必须全绿才允许发布。红了先看是哪一组、哪条断言，不要"应该没问题"就硬发。定位顺序：先跑 `TEST\sections.cmd` 看那组对应的区在 `index.html` 的哪几行，只读那一区的 diff，不要全文搜。改了行为导致断言过期，要同步改断言并说明理由。
 跑完它会自动打印两行快照（版本/大小/行数/两版差异/archive 数/测试数/HEAD/工作区），**收工更新 `STATE.md` 时直接抄这两行**，不要再手敲数字（手敲已经错过 5 次）。
 
-**第五步（每次收工）：** 先双击 `TEST\status.cmd` 生成 `STATE.md` 的「硬状态」表，再提交并推送。
+**第五步（每次收工）：** 先双击 `TEST\status.cmd` 生成 `STATE.md` 的「硬状态」表（贴的时候把「工作区」那一行删掉——它会立刻过期，见坑 23），再提交并推送。
 
 ```powershell
 cd E:\personal_workspace

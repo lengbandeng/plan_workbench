@@ -20,8 +20,9 @@ E:\personal_workspace\
 │  ├─ index.html               ← 当前测试版（固定入口）
 │  ├─ CHANGELOG.md             ← 待发布版本的更新日志
 │  ├─ VERSION.txt              ← 待发布版本号，如 1.7.0
-│  ├─ check.cmd / check.ps1    ← 基线自检（开工前跑）
+│  ├─ check.cmd / check.ps1    ← 基线自检 + 文档对账（开工前跑）
 │  ├─ status.cmd / status.ps1  ← 状态快照（收工更新 STATE.md 时跑）
+│  ├─ sections.cmd / sections.ps1 ← 分区索引（测试红了定位用）
 │  ├─ promote.cmd / promote.ps1   ← 一键发布
 │  ├─ rollback.cmd / rollback.ps1 ← 一键回滚
 │  ├─ README.md                ← 本文件
@@ -54,6 +55,8 @@ E:\personal_workspace\
 ---
 
 ## 三、日常开发流程
+
+> **一次只做一个功能**：做完一个就跑到全绿、就发布、就提交，再开下一个。攒两个功能一起发，红了就分不清是谁引起的（D-21）。
 
 1. **只改 `TEST/index.html`**（以及 `TEST/CHANGELOG.md`、`TEST/VERSION.txt`）。
 2. 双击 `TEST/index.html`，确认：
@@ -109,14 +112,19 @@ E:\personal_workspace\
 
 ---
 
-## 六、开工前自检与状态快照（2026-12-06 新增）
+## 六、开工前自检、状态快照与分区索引（2026-12-06 新增）
 
-两个只读脚本，都不修改任何文件。
+三个只读脚本，都不修改任何文件。
 
 | 脚本 | 作用 | 何时用 |
 |---|---|---|
-| `TEST\check.cmd` | **基线自检**：确认正式版没被手改、测试版就位、版本标记正确。约 2 秒，退出码 0 = 正常 / 1 = 有问题 | **每次开工前**，以及发布前 |
-| `TEST\status.cmd` | **状态快照**：输出一段 markdown，可直接粘贴到 `status\STATE.md` 的「硬状态」表（版本、大小、行数、两版差异、archive 分类计数、回归测试组数/项数、HEAD、工作区） | 每次收工更新 `STATE.md` 时 |
+| `TEST\check.cmd` | **基线自检 + 文档对账**：确认正式版没被手改、测试版就位、版本标记正确；顺带核对 `status\STATE.md` 里的「代码基线」有没有过期、「最后更新」有没有写成未来时间。约 2 秒，退出码 0 = 正常 / 1 = 有问题 | **每次开工前**，以及发布前、提交后 |
+| `TEST\status.cmd` | **状态快照**：输出一段 markdown，可直接粘贴到 `status\STATE.md` 的「硬状态」表（版本、大小、行数、两版差异、archive 分类计数、回归测试组数/项数、代码基线） | 每次收工更新 `STATE.md` 时 |
+| `TEST\sections.cmd` | **分区索引**：把 `index.html` 里 23 个 `/* ── 名称 ── */` 锚点导成「行号区间 / 行数 / 占比」，并按 `<style>` / `<script>` 切成 CSS / HTML / JS 三块 | 回归测试红了、要定位改哪一段时 |
+
+> **为什么记「代码基线」而不是 HEAD**：`STATE.md` 本身要被提交，提交动作会改变 HEAD，所以写在文件里的 HEAD 在提交那一刻就过期了——这是结构性错误，不是手滑（2026-12-06 两次都"写对了却立刻错"）。「代码基线」= 最后一次改动 `index.html` 的提交，提交文档前后都不变，因此能被 `check.cmd` 自动核对。
+>
+> **分区索引为什么要切块**：第一版直接按「相邻锚点」算区间，把 CSS 的「重复任务设置」算成 466 行（真实 61 行），因为它跨过了 `</style>` 和 `<script>`。跨块统计给出的是错误的"改动波及面"。
 
 `check.cmd` 判定的是三件事：
 

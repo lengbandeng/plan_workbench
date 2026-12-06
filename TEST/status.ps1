@@ -84,6 +84,8 @@ if(Test-Path -LiteralPath $SpecDir){
 # git
 $headShort = '（不是 git 仓库）'
 $headWhen  = ''
+$codeBase  = '（不是 git 仓库）'
+$codeBaseWhen = ''
 $dirty     = 0
 $inRepo    = $false
 if($null -ne (Get-Git @('rev-parse', '--is-inside-work-tree'))){
@@ -93,6 +95,15 @@ if($null -ne (Get-Git @('rev-parse', '--is-inside-work-tree'))){
     $hp = ("$h").Trim() -split '\|'
     $headShort = $hp[0]
     if($hp.Count -ge 2){ $headWhen = $hp[1] }
+  }
+  # 代码基线 = 最后一次改动 index.html 的提交（提交文档前后都不变，因此可核对）。
+  # 不用 HEAD：这份产物要贴进 STATE.md 再提交，而提交动作本身会改变 HEAD，
+  # 记 HEAD 必然「写完就过期」（2026-12-06 踩过：矫正过一次，提交后又错）。
+  $cb = Get-Git @('log', '-1', '--format=%h|%ad', '--date=format:%Y-%m-%d %H:%M', '--', 'index.html')
+  if($cb){
+    $cbp = ("$cb").Trim() -split '\|'
+    $codeBase = $cbp[0]
+    if($cbp.Count -ge 2){ $codeBaseWhen = $cbp[1] }
   }
   $st = Get-Git @('status', '--porcelain')
   if($st){ $dirty = @($st).Count } else { $dirty = 0 }
@@ -130,7 +141,7 @@ if($dirty -gt 0){ $workText = ('' + $dirty + ' 个文件已改未提交') }
 
 if($Compact){
   Write-Host ('  快照  正式版 ' + $prodVer + ' (' + $prodStat.Length.ToString('N0') + ' B / ' + $prodLines.Count.ToString('N0') + ' 行) · 测试版 ' + $testVer + ' (' + $testStat.Length.ToString('N0') + ' B / ' + $testLines.Count.ToString('N0') + ' 行) · 两版差异 ' + $diffCompact)
-  Write-Host ('         archive ' + $arcAll.Count + ' 个 · 回归测试 ' + $testText + ' · HEAD ' + $headShort + ' · 工作区 ' + $workText)
+  Write-Host ('         archive ' + $arcAll.Count + ' 个 · 回归测试 ' + $testText + ' · 代码基线 ' + $codeBase + ' · 工作区 ' + $workText)
   exit 0
 }
 
@@ -145,7 +156,7 @@ Write-Host ('| 版本号文件 | `TEST\VERSION.txt` = `' + $version + '` |')
 Write-Host ('| archive | ' + $arcText + ' |')
 Write-Host ('| 回归测试 | ' + $testText + '（解析 `TEST\e2e\specs`） |')
 if($inRepo){
-  Write-Host ('| HEAD | `' + $headShort + '`' + $(if($headWhen){ '（' + $headWhen + '）' } else { '' }) + ' |')
+  Write-Host ('| 代码基线 | `' + $codeBase + '`' + $(if($codeBaseWhen){ '（' + $codeBaseWhen + '）' } else { '' }) + ' · 最后一次改动 `index.html` 的提交；不记 HEAD（HEAD 每次提交都变，写进去必然过期） |')
 }
 Write-Host ('| 工作区 | ' + $workText + ' |')
 Write-Host ''
