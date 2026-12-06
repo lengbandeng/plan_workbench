@@ -4,7 +4,7 @@
 
 ## 一句话流程
 
-> **开工前双击 `check.cmd` 自检 → 只改 `TEST/index.html` → 跑 `e2e\run.cmd` 59 项全绿 → 双击 `promote.cmd` 发布 → 出问题双击 `rollback.cmd` 回滚。**
+> **开工前双击 `check.cmd` 自检 → 只改 `TEST/index.html` → 跑 `e2e\run.cmd` 62 项全绿 → 双击 `promote.cmd` 发布 → 出问题双击 `rollback.cmd` 回滚。**
 
 正式版 `E:\personal_workspace\index.html` 不要再手改，它由发布脚本写入。
 
@@ -26,7 +26,7 @@ E:\personal_workspace\
 │  ├─ promote.cmd / promote.ps1   ← 一键发布
 │  ├─ rollback.cmd / rollback.ps1 ← 一键回滚
 │  ├─ README.md                ← 本文件
-│  ├─ e2e\                     ← 回归测试（59 项）
+│  ├─ e2e\                     ← 回归测试（62 项）
 │  └─ archive\                 ← 每次发布前的正式版 + 日志备份
 └─ backups\                    ← 旧版导出的 JSON 数据备份
 ```
@@ -133,9 +133,9 @@ E:\personal_workspace\
 3. **正式版有没有被手改**：正式版相对上次提交有改动、两版差异又不止版本标记、而且内容不等于 `archive\` 里任何一份快照 → 判为「疑似手改」，退出码 1，并给出撤销命令。
    正常回滚到某份 archive 快照会被识别为「回滚态」并放行（含 v1.3 那种还没有 `BUILD` 常量的老快照）。
 
-> 这条检查是回归测试补不上的：59 项跑的是测试版，即使有人手改了正式版也照样全绿。
+> 这条检查是回归测试补不上的：62 项跑的是测试版，即使有人手改了正式版也照样全绿。
 
-`TEST\e2e\run.cmd` 跑完 59 项后会自动追加两行 `status.ps1 -Compact` 输出，所以「跑测试」和「看最新数字」是同一个动作。
+`TEST\e2e\run.cmd` 跑完 62 项后会自动追加两行 `status.ps1 -Compact` 输出，所以「跑测试」和「看最新数字」是同一个动作。
 
 ---
 
@@ -143,7 +143,7 @@ E:\personal_workspace\
 
 改完 `TEST\index.html` 之后，**发布前必须跑一遍**：双击 `TEST\e2e\run.cmd`。
 
-- 12 组 59 项，约 40 秒；全绿才算通过（退出码 0 = 通过，1 = 有失败）。
+- 13 组 62 项，约 45 秒；全绿才算通过（退出码 0 = 通过，1 = 有失败）。
 - 只跑某一组：`run.cmd --only=06`（按编号或关键字过滤）。
 - 测试用 Playwright 新建的独立浏览器配置，**不会碰你日常 Edge 里的任务数据**。
 - 不需要下载浏览器内核，直接驱动系统已装的 Edge。

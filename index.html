@@ -1101,7 +1101,7 @@ const MODULES = {
 };
 /* ── 构建标记：发布脚本会把 'test' 改成 'prod' ── */
 const BUILD = 'prod';
-const BUILD_VERSION = '1.7.0';
+const BUILD_VERSION = '1.7.1';
 const IS_TEST = BUILD === 'test';
 const PROD_STORE_KEY = 'onionPlan.state.v2';
 const STORE_KEY = IS_TEST ? 'onionPlan.state.v2.test' : PROD_STORE_KEY;
@@ -3429,7 +3429,10 @@ function importBackup(e){
     let data = null;
     try{
       data = JSON.parse(reader.result);
-      if(!data || !data.tasks || !data.flow) throw new Error('bad');
+      /* 结构校验：tasks 必须是「列表名 → 任务数组」的对象；数组 / 字符串 / 空壳会被当成空数据，导入等于清库 */
+      if(!data || !data.tasks || typeof data.tasks !== 'object' || Array.isArray(data.tasks) ||
+         !LIST_KEYS.some(k => Array.isArray(data.tasks[k])) ||
+         !data.flow || typeof data.flow !== 'object') throw new Error('bad');
       if(typeof data.flow.scale !== 'number') data.flow.scale = 1;
       LIST_KEYS.forEach(k => { if(!Array.isArray(data.tasks[k])) data.tasks[k] = []; });
       if(!Array.isArray(data.tasks.completed)) data.tasks.completed = [];
