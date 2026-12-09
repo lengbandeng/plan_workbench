@@ -36,10 +36,14 @@
   }
   *{box-sizing:border-box}
   html,body{margin:0;padding:0}
+  /* 外壳铺满视口：内容少时页脚落到底边，而不是浮在页面中间（v1.9.0）
+     body 只有 header / main / footer 参与布局；#modalRoot、#toast、#saveInd 都是
+     position:fixed / display:none，不进流，所以把 body 变成 flex 容器不会影响它们。 */
   body{
     background:var(--bg); color:var(--ink);
     font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
     -webkit-font-smoothing:antialiased;
+    display:flex;flex-direction:column;min-height:100vh;
   }
   button{font:inherit;cursor:pointer;border:none;background:none;color:inherit}
   input,textarea,select{font:inherit;color:var(--ink)}
@@ -125,7 +129,7 @@
   .cap:focus-visible{outline:2px solid #fdfbf4;outline-offset:2px}
 
   /* ── 主体 ── */
-  main{max-width:1440px;margin:-40px auto 40px;padding:0 18px;position:relative;z-index:2}
+  main{max-width:1440px;margin:-40px auto 40px;padding:0 18px;position:relative;z-index:2;flex:1 0 auto;width:100%}
   .layout{display:flex;gap:16px;align-items:flex-start}
   .content{flex:1;min-width:0;display:flex;flex-direction:column;gap:16px}
   .view-page{display:none}
@@ -255,7 +259,9 @@
   .modules-row::-webkit-scrollbar{height:9px}
   .modules-row::-webkit-scrollbar-thumb{background:#ddd3c0;border-radius:999px}
   .modules-row::-webkit-scrollbar-thumb:hover{background:#c5b9a2}
-  .module{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fdfbf4;flex:1 1 0;min-width:200px}
+  /* min-width 200 → 170（v1.9.0）：1440 宽下 6 个模块各 200 时行宽 1270 > 容器 1156，
+     「已完成」会被卡片 overflow:hidden 裁掉；170 时 6×170+5×14=1090，留 66px 余量。 */
+  .module{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fdfbf4;flex:1 1 0;min-width:170px}
   /* 横向任务区里卡片会变窄：操作按钮改为悬停时浮在卡片右上角，平时不挤压标题宽度 */
   .modules-row .t-ops{
     position:absolute;top:5px;right:30px;z-index:3;
@@ -292,6 +298,45 @@
   .empty-toggle:hover{border-color:var(--primary);color:var(--primary);background:#f8f2e4}
   .empty-toggle .et-names{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--faint)}
   .empty-toggle .et-action{flex:none;font-weight:700;color:var(--primary)}
+
+  /* ── 起步面板：活跃任务 ≤3 条时的当日概览（v1.9.0） ──
+     类名统一 sp-*，不复用 .task / .module：e2e 的 10-layout / 13-import 按这两个类
+     统计卡片数量与几何，混进来会污染断言。 */
+  .start-panel{border-top:1px dashed var(--line);padding:16px;background:#faf5ea}
+  .start-panel.hidden{display:none}
+  .sp-head{font-size:14px;font-weight:700;color:var(--ink);display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;margin-bottom:12px}
+  .sp-head .sp-sub{font-size:12.5px;font-weight:400;color:var(--muted)}
+  .sp-grid{display:flex;gap:12px;align-items:stretch;flex-wrap:wrap}
+  .sp-cell{flex:1 1 260px;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+  .sp-cell h4{margin:0 0 8px;font-size:12.5px;font-weight:700;color:var(--muted);display:flex;align-items:center;gap:6px}
+  .sp-list{display:flex;flex-direction:column;gap:4px}
+  .sp-row{
+    display:flex;align-items:center;gap:8px;width:100%;text-align:left;font-size:13px;color:var(--ink);
+    border-radius:8px;padding:4px 6px;margin:-2px -6px;transition:.15s;
+  }
+  .sp-row:hover{background:#f1ebdc}
+  .sp-flag{flex:none;font-size:11px;font-weight:700;border-radius:999px;padding:1px 7px}
+  .sp-flag.red{background:var(--red-soft);color:var(--red)}
+  .sp-flag.amber{background:var(--amber-soft);color:var(--amber)}
+  .sp-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+  .sp-when{flex:none;font-size:11.5px;font-weight:600;color:var(--faint);font-variant-numeric:tabular-nums}
+  .sp-empty{font-size:12.5px;color:var(--faint);padding:4px 0 2px}
+  .sp-nums{display:flex;gap:22px;flex-wrap:wrap;margin-bottom:2px}
+  .sp-num b{font-size:22px;font-weight:700;color:var(--ink);margin-right:5px;font-variant-numeric:tabular-nums}
+  .sp-num span{font-size:12px;color:var(--muted)}
+  .sp-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+  .sp-btn{
+    border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:9px;
+    padding:6px 11px;font-size:12.5px;display:inline-flex;gap:5px;align-items:center;transition:.15s;
+  }
+  .sp-btn:hover{border-color:var(--primary);color:var(--primary)}
+  .sp-btn.primary{background:var(--primary);border-color:var(--primary);color:#fdfbf4}
+  .sp-btn.primary:hover{background:#2c2519}
+  .sp-hint{margin-left:auto;font-size:11.5px;color:var(--faint)}
+  .sp-steps{display:flex;flex-direction:column;gap:6px}
+  .sp-step{display:flex;align-items:flex-start;gap:9px;font-size:12.5px;color:var(--muted);line-height:1.55}
+  .sp-step b{flex:none;width:18px;height:18px;border-radius:50%;background:var(--primary-soft);color:var(--primary);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:1px}
+  @media (max-width:820px){ .sp-hint{margin-left:0} }
 
   .task{
     border:1px solid var(--line);border-radius:10px;background:#fdfbf4;padding:9px 11px;
@@ -695,7 +740,7 @@
   #saveInd.show{opacity:1}
   #saveInd i{width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block}
 
-  footer{max-width:1440px;margin:0 auto;padding:0 18px 34px;color:var(--faint);font-size:12px;text-align:center;line-height:1.9}
+  footer{max-width:1440px;margin:0 auto;padding:0 18px 34px;color:var(--faint);font-size:12px;text-align:center;line-height:1.9;flex:none}
 
   @media (max-width:700px){
     .brand h1{font-size:18px}
@@ -779,6 +824,7 @@
           <span class="sec-hint" style="font-size:11.5px;color:var(--faint)">点击任务可编辑 · 空模块自动折叠 · 进度条越红越接近 DDL</span>
         </div>
         <div class="modules" id="modules"></div>
+        <div class="start-panel hidden" id="startPanel"></div>
       </section>
 
       <!-- ════ ② 可视化任务流区（全宽画布） ════ -->
@@ -1120,7 +1166,7 @@ const MODULES = {
 };
 /* ── 构建标记：发布脚本会把 'test' 改成 'prod' ── */
 const BUILD = 'prod';
-const BUILD_VERSION = '1.8.1';
+const BUILD_VERSION = '1.9.0';
 const IS_TEST = BUILD === 'test';
 const PROD_STORE_KEY = 'onionPlan.state.v2';
 const STORE_KEY = IS_TEST ? 'onionPlan.state.v2.test' : PROD_STORE_KEY;
@@ -1301,7 +1347,7 @@ function syncModalLock(){
 }
 
 /* ═══════════════════ 渲染：列表区 ═══════════════════ */
-function renderAll(){ syncRepeats(); renderStats(); renderModules(); renderFlowAll(); }
+function renderAll(){ syncRepeats(); renderStats(); renderModules(); renderStartPanel(); renderFlowAll(); }
 
 function remindBannerDismissed(){
   try{ return sessionStorage.getItem('plan.remindBanner.' + todayStr()) === '1'; }catch(e){ return false; }
@@ -2023,6 +2069,106 @@ function renderModules(){
     }
     wrap.insertBefore(btn, wrap.firstChild);
   }
+}
+
+/* ═══════════════════ 起步面板：任务很少时的当日概览（v1.9.0） ═══════════════════
+   只在「活跃任务 ≤ 3 条」时出现，任务多了整块隐藏，解决空任务时页面下方大片留白。
+   只读现有数据（computeStats / dlStamp / stampOf / completed.doneAt），不改数据模型、
+   不写 localStorage；渲染结果里不含 .task / .module 类名，不影响回归断言。 */
+const START_PANEL_MAX = 3;
+
+function overviewData(){
+  const now = Date.now();
+  const all = [];
+  LIST_KEYS.forEach(k => state.tasks[k].forEach(t => {
+    const ms = dlStamp(t);
+    if(ms === Infinity) return;
+    all.push({ t, k, ms, late: ms < now, today: normDate(t.deadline) === todayStr() });
+  }));
+  const watch = all.filter(x => x.late || x.today).sort((a,b) => a.ms - b.ms);
+  const watchIds = new Set(watch.map(x => x.t.id));
+  const upcoming = all.filter(x => !watchIds.has(x.t.id)).sort((a,b) => a.ms - b.ms);
+  const from = now - 7 * DAY_MS;
+  const done7 = state.tasks.completed.filter(t => stampOf(t.doneAt) >= from).length;
+  return { watch, upcoming, done7, doneAll: state.tasks.completed.length, overdue: watch.filter(x => x.late).length };
+}
+
+function renderStartPanel(){
+  const el = $('#startPanel');
+  if(!el) return;
+  const s = computeStats();
+  if(s.active > START_PANEL_MAX){ el.classList.add('hidden'); el.innerHTML = ''; return; }
+  el.classList.remove('hidden');
+
+  const o = overviewData();
+  const now = Date.now();
+
+  const spRow = (x, kind) => {
+    const when = kind === 'late' ? ('逾期 ' + Math.ceil((now - x.ms) / DAY_MS) + ' 天')
+      : kind === 'today' ? (relDate(x.t.deadline) || '今天')
+      : (relDate(x.t.deadline) || '无期限');
+    const tag = kind === 'late' ? '<span class="sp-flag red">逾期</span>'
+      : kind === 'today' ? '<span class="sp-flag amber">今天</span>' : '';
+    return `<button type="button" class="sp-row" data-sp="open" data-id="${esc(x.t.id)}" title="点击编辑该任务">` +
+      tag + `<span class="sp-name">${esc(x.t.title)}</span>` +
+      `<span class="sp-when">${esc(when)}</span></button>`;
+  };
+
+  const spActions =
+    `<div class="sp-actions">` +
+      `<button type="button" class="sp-btn primary" data-sp="new">＋ 新建任务</button>` +
+      `<button type="button" class="sp-btn" data-sp="import">⤒ 导入备份</button>` +
+      `<button type="button" class="sp-btn" data-sp="help">? 使用说明</button>` +
+      `<span class="sp-hint">Ctrl+Z 撤销 · 拖拽任务换模块 · 点 DDL 徽标改期</span>` +
+    `</div>`;
+
+  /* 全新空库：概览没数字可说，同一块面板改当三步上手（组件不新增，只是文案分支） */
+  if(s.active === 0 && s.done === 0){
+    el.innerHTML =
+      `<div class="sp-head">还没有任务<span class="sp-sub">先加第一条，或者从备份导入上次的数据</span></div>` +
+      `<div class="sp-grid"><div class="sp-cell" style="flex-basis:100%">` +
+        `<h4>🚀 从这三步开始</h4>` +
+        `<div class="sp-steps">` +
+          `<div class="sp-step"><b>1</b><span>点「＋ 新建任务」，填标题和截止时间，选好放进哪个模块</span></div>` +
+          `<div class="sp-step"><b>2</b><span>任务多了到「可视化任务流」排顺序，拖节点、连线表示先后</span></div>` +
+          `<div class="sp-step"><b>3</b><span>到点在页内提醒你，需要系统级提醒可以导出 .ics</span></div>` +
+        `</div>` +
+      `</div></div>` + spActions;
+    return;
+  }
+
+  const useWatch = o.watch.length > 0;
+  const src = (useWatch ? o.watch : o.upcoming).slice(0, 3);
+  const rows = src.map(x => spRow(x, useWatch ? (x.late ? 'late' : 'today') : 'soon')).join('');
+  const cellTitle = useWatch ? '🗓 今天要处理' : '⏭ 接下来要做';
+
+  let head, sub;
+  if(s.active === 0){
+    head = '手上的都做完了';
+    sub = '近 7 天完成 ' + o.done7 + ' 条 · 累计 ' + o.doneAll + ' 条';
+  }else if(useWatch){
+    head = '今天还有 ' + o.watch.length + ' 条要处理';
+    sub = o.overdue ? ('其中 ' + o.overdue + ' 条已逾期') : '都落在今天到期';
+  }else{
+    head = '今天没有到期的任务';
+    sub = o.upcoming.length
+      ? ('最近一次：' + o.upcoming[0].t.title + ' · ' + relDate(o.upcoming[0].t.deadline))
+      : '还没有设置截止时间的任务';
+  }
+
+  el.innerHTML =
+    `<div class="sp-head">${esc(head)}<span class="sp-sub">${esc(sub)}</span></div>` +
+    `<div class="sp-grid">` +
+      `<div class="sp-cell"><h4>${cellTitle}</h4>` +
+        `<div class="sp-list">${rows || '<div class="sp-empty">还没有设置截止时间的任务</div>'}</div></div>` +
+      `<div class="sp-cell"><h4>✅ 完成情况</h4>` +
+        `<div class="sp-nums">` +
+          `<div class="sp-num"><b>${o.done7}</b><span>条近 7 天完成</span></div>` +
+          `<div class="sp-num"><b>${o.doneAll}</b><span>条累计完成</span></div>` +
+        `</div>` +
+        `<div class="sp-empty">${o.done7 ? '保持住，节奏比数量重要' : '完成一条，这里就会有数字'}</div>` +
+      `</div>` +
+    `</div>` + spActions;
 }
 
 function sortList(list){
@@ -3361,6 +3507,20 @@ function attachListEvents(){
     }else if(list && list !== 'completed'){
       const f = findByTask(id);
       if(f) openTaskModal({ id, title:f.task.title, note:f.task.note, deadline:f.task.deadline, dlTime:f.task.dlTime, list:f.list });
+    }
+  });
+  const sp = $('#startPanel');
+  if(sp) sp.addEventListener('click', e => {
+    const b = e.target.closest('[data-sp]');
+    if(!b) return;
+    const act = b.dataset.sp;
+    /* 三个入口都复用现有行为（与顶栏按钮同一条代码路径），不另写一套 */
+    if(act === 'new') openTaskModal({ id:'', title:'', note:'', deadline:'', list:'core' });
+    else if(act === 'import') $('#importFile').click();
+    else if(act === 'help') openHelp();
+    else if(act === 'open'){
+      const f = findByTask(b.dataset.id);
+      if(f) openTaskModal({ id:f.task.id, title:f.task.title, note:f.task.note, deadline:f.task.deadline, dlTime:f.task.dlTime, list:f.list });
     }
   });
 }
