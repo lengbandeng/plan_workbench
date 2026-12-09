@@ -65,13 +65,15 @@ E:\personal_workspace\
    - 页脚是 `vX.Y.Z-dev · 测试版`；
    - 任务数据是测试数据（和正式版不同）。
 3. 改完功能后，把本次改动写进 `TEST/CHANGELOG.md`，并把 `TEST/VERSION.txt` 改成新版本号（例如 `1.8.0`），同时把 `TEST/index.html` 里的 `BUILD_VERSION` 改成 `1.8.0-dev`。
+   - **`TEST/CHANGELOG.md` 只放「这一版」的草稿**：promote 会把整个文件原样插进正式日志，只按草稿第一行标题去重。里面残留已发布的旧版本，旧版本就会被重复合并（2026-12-09 发布 v1.9.0 时就多出了一整节 `v1.8.1`）。
 4. 测完确认无问题，双击 `TEST/promote.cmd`，输入 `Y`。
 5. 打开 `E:\personal_workspace\index.html`，确认：
    - 标题是 `计划表`（没有 `[TEST]`）；
    - 没有橙色角标；
    - 页脚是 `v1.8.0 · 正式版`；
    - 原来的任务数据还在。
-6. 如果发布后发现问题：双击 `TEST/rollback.cmd`，输入 `Y`，恢复上一份正式版。
+6. **发布成功后清空 `TEST/CHANGELOG.md`**（内容已在 `更新日志.md` 与 git 历史里），下一版从空白开始写；顺带按 `^## ` 搜一遍 `更新日志.md` 有没有重复标题。
+7. 如果发布后发现问题：双击 `TEST/rollback.cmd`，输入 `Y`，恢复上一份正式版。
 
 ---
 
@@ -83,7 +85,7 @@ E:\personal_workspace\
 2. 把当前正式版备份到 `TEST/archive/prod-YYYYMMDD-HHMMSS.html`，日志备份为 `更新日志-YYYYMMDD-HHMMSS.md`；
 3. 复制测试版到正式版，并把 `const BUILD = 'test';` 改成 `'prod'`；
 4. 把 `BUILD_VERSION` 改成 `TEST/VERSION.txt` 里的版本号；
-5. 把 `TEST/CHANGELOG.md` 插入根目录 `更新日志.md` 的 `<!-- NEW-RELEASES -->` 标记下面；
+5. 把 `TEST/CHANGELOG.md` **整个文件**插入根目录 `更新日志.md` 的 `<!-- NEW-RELEASES -->` 标记下面；只按草稿第一行标题判断重复（已存在则跳过合并），所以草稿里只能留当版内容；
 6. 只保留最近 20 份正式版备份，旧备份自动清理。
 
 `rollback.ps1`：
